@@ -258,6 +258,7 @@ function bgBit(x,k){ // 반지름 1짜리 작은 종이 조각
  else if(k==='pine')F('M0 -1.3L.7 -.3H.4L1 .7H.18V1.15H-.18V.7H-1L-.4 -.3H-.7Z');else if(k==='moonb')F('M.5 -1A1.1 1.1 0 1 0 .5 1A.9 .9 0 1 1 .5 -1Z');else if(k==='conf')x.fillRect(-.9,-.32,1.8,.64);
  else if(k==='flake'){x.lineWidth=.2;x.beginPath();for(let i=0;i<3;i++){const a=i*Math.PI/3,c=Math.cos(a),n=Math.sin(a);x.moveTo(-c,-n);x.lineTo(c,n);for(const q of[1,-1])for(const e of[.5,-.5]){x.moveTo(c*.55*q,n*.55*q);x.lineTo(c*.9*q-n*e*.5,n*.9*q+c*e*.5)}}x.stroke()}}
 function background(x,W,H,s){
+ if(PAD){const b=PAD;PAD=null;x.save();x.translate(-b[0],-b[1]);background(x,b[4],b[5],s);x.restore();PAD=b;return}
  const u=Math.min(W,H)/100;x.fillStyle=BG[s.bg][1];x.fillRect(0,0,W,H);
  const N=BGN[s.bg];if(N){const r=rnd(hash(s.bg)),g=N[5]*u;let row=0;x.save();x.globalAlpha=N[6];for(let Y=g*.4;Y<H+g;Y+=g*.86,row++)for(let X=(row%2)*g/2+g*.25;X<W+g;X+=g){const k=N[2][r()*N[2].length|0],z=N[4]*u*(k==='dot'?.45:.8+r()*.4);x.save();x.translate(X+(r()-.5)*g*.3,Y+(r()-.5)*g*.3);x.rotate(k==='cloud'||k==='pine'||k==='drop'?(r()-.5)*.2:r()*6.28);x.scale(z,z);x.fillStyle=x.strokeStyle=N[3][r()*N[3].length|0];bgBit(x,k);x.restore()}x.restore()}
  if(s.bg==='wave'){x.strokeStyle='#eef9fc';x.lineWidth=u*.55;x.lineCap='round';const a=u*5;for(let j=0,o=0;j<H+a;j+=u*4.6,o++){x.beginPath();for(let i=-a+(o%2)*a/2;i<W+a;i+=a)x.arc(i+a/2,j,a/2,Math.PI*.12,Math.PI*.88);x.globalAlpha=.8;for(let i=-a+(o%2)*a/2;i<W+a;i+=a){x.beginPath();x.arc(i+a/2,j,a*.46,Math.PI*.15,Math.PI*.85);x.stroke()}}x.globalAlpha=1}
@@ -328,9 +329,9 @@ function deco(x,W,H,s,avoid){
   x.save();x.translate(X,Y);x.rotate(r()*.9-.45);bit(x,ks[r()*ks.length|0],R0,P0[r()*P0.length|0],L[r()*L.length|0],s);x.restore()}}
 const atPos=(o,W,H)=>{const p=o.at&&dpos.find(q=>q[0]===o.at[0]&&q[1]===o.at[1]);return p?[p[2]/W+o.dx,p[3]/H+o.dy]:[o.x,o.y]};
 function stickers(x,W,H,s,pg,live){for(const o of s.stk)if(o.pg===pg){if(o.at&&!o.dx&&!o.dy&&under(s,pg,...o.at)===o)continue;const u=Math.min(W,H),[ox,oy]=live?atPos(o,W,H):[o.x,o.y];x.save();x.translate(ox*W,oy*H);x.rotate(o.a||0);if(o.k==='text')letters(x,o.t,0,0,9e9,o.z*u,s,o.st,o.n||0,o.f);else if(o.k==='photo'){const im=PH.get(o.i),q=im?im.naturalHeight/im.naturalWidth:1,w=2*o.z*u,h=w*(o.fr==='circle'||o.fr==='heart'?1:o.fr==='pola'?q*.9+.18:q),S=slots.length;x.rotate(.028*s.tilt);photo(x,{...s,fcs:0,ph:{q:{i:o.i}}},'q',-w/2,-h/2,w,h,o.fr,0,1);slots.length=S}else bit(x,o.k,o.z*u,o.c,o.p,s);x.restore()}}
-function tape(x,W,s){if(!s.tape)return;const h=W*.028,P0=palOf(s),c=hsl(P0[(s.seed+2)%P0.length]),u=h/9;x.save();x.scale(u,u);x.fillStyle=css(c);x.fillRect(0,0,W/u,9);patFill(x,['ging','strip','dot','daisy'][s.seed%4],c,u,[0,0,W/u,9]);x.restore()}
+function tape(x,W,s){if(!s.tape)return;if(PAD){const b=PAD;PAD=null;x.save();x.translate(-b[0],0);tape(x,b[4],s);x.restore();PAD=b;return}const h=W*.028,P0=palOf(s),c=hsl(P0[(s.seed+2)%P0.length]),u=h/9;x.save();x.scale(u,u);x.fillStyle=css(c);x.fillRect(0,0,W/u,9);patFill(x,['ging','strip','dot','daisy'][s.seed%4],c,u,[0,0,W/u,9]);x.restore()}
 // ---------- 한 장 그리기 ----------
-let hits=[];
+let hits=[],PAD=null;
 const texOf=(s,m)=>s.tex[m]||s.texAll,colOf=(s,m)=>s.pal==='real'&&!s.lock[m]&&!s.own[m]?'':s.col[m]||'',patOf=(s,m)=>s.pat[m]||'dot';
 Object.defineProperty(M,'phcard',{enumerable:false,value:['사진 카드','사진 카드',[11,69,98,45],[['M5 4L60 2L116 5L118 60L115 117L60 118L4 116L2 60Z','#fbe7ab','b']]]});
 function phCard(x,s,m,sz,nums,wd){const u=sz/120,P0=palOf(s),none=s.num==='none',c=none?'#fff8e6':tintOf(s,m)[0]||'#fbe7ab';x.drawImage(motif('phcard',sz,texOf(s,m)==='line'?'line':'paper','orig',c,none?'plain':patOf(s,m),0,null,1),-sz*.25,-sz*.25,sz*1.5,sz*1.5);
@@ -338,7 +339,7 @@ function phCard(x,s,m,sz,nums,wd){const u=sz/120,P0=palOf(s),none=s.num==='none'
 function place(x,s,m,X,Y,sz,nums,wd){const r=rnd(m*91+7),id=s.pick[m-1];if(s.ph[m+'-mo']){x.save();x.translate(X+sz/2,Y+sz/2);x.rotate((r()-.5)*.1*s.tilt);x.scale(.97,.97);x.translate(-sz/2,-sz/2);phCard(x,s,m,sz,nums,wd);x.restore();return}x.save();x.translate(X+sz/2,Y+sz/2);x.rotate((r()-.5)*.1*s.tilt);x.translate(-sz/2,-sz/2);x.drawImage(motif(id,sz,texOf(s,m),s.tone+(s.mix==='plain'&&s.dense?'!':''),colOf(s,m),patOf(s,m),s.face,s.ph[m+'-in'],s.hand),-sz*.25,-sz*.25,sz*1.5,sz*1.5);if(nums)numbers(x,id,sz,s.y,m,s,wd);else if(s.lin){const g=M[id][2],v=VT(M[id]),t=ltxt(m,s),U=sz/120;let px=Math.min(g[3]*.5,26)*U;x.font=font(s.lf,px);const w=x.measureText(t).width,mw=g[2]*v*U;if(w>mw){px*=mw/w;x.font=font(s.lf,px)}x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=px*.2;x.strokeStyle='rgba(255,255,255,.85)';const X0=(60+(g[0]+g[2]/2-60)*v)*U,Y0=(119+(g[1]+g[3]/2-119)*v)*U;x.strokeText(t,X0,Y0);x.fillStyle=s.ink;x.fillText(t,X0,Y0)}x.restore()}
 const bgOf=(s,m)=>BG[(s.mbg||{})[m]]?s.mbg[m]:s.bg;
 // 제목은 정해진 자리에서 사용자가 옮긴 만큼 움직인다
-function moved(x,s,key,cx,cy,bw,bh,W,H,fn){const t=(s.tp||{})[key]||{},X=cx+(t.x||0)*W,Y=cy+(t.y||0)*H,z=1+(t.z||0);x.save();x.translate(X,Y);x.scale(z,z);x.translate(-cx,-cy);const w=fn();x.restore();TBX=[X,Y,Math.min(bw,w||bw)*z/2,bh*z/2]}
+function moved(x,s,key,cx,cy,bw,bh,W,H,fn){const t=(s.tp||{})[key]||{},X=cx+(t.x||0)*(PAD?PAD[4]:W),Y=cy+(t.y||0)*(PAD?PAD[5]:H),z=1+(t.z||0);x.save();x.translate(X,Y);x.scale(z,z);x.translate(-cx,-cy);const w=fn();x.restore();TBX=[X,Y,Math.min(bw,w||bw)*z/2,bh*z/2]}
 function drawYear(x,W,H,s,size){
  s={...s,fcs:tintYear(s)};
  background(x,W,H,s);hits=[];const wd0=W>H*1.12,an=s.au?cntPh(s,'y'):0,np=an||{y2:2,y3:3,photo:1}[s.yl]||0,yp=np>0,big=!an&&s.yl==='photo',cols=an>6&&wd0?3:wd0||yp?4:3,rows=12/cols,phone=size.phone,mx=W*(phone?.03:.045),top=H*(phone?.22+(s.phy||0)/100:0)+(s.tape?W*.028:0),bot=H*(phone?.1:.02);
@@ -368,7 +369,7 @@ function drawMonth(x,W,H,s,m,size){
  const T=(a)=>{deco(x,W,H,s,a);tape(x,W,s)};
  const OP=an?0:{op1:1,op2:2,op4:4,full:1}[s.ml];
  if(OP){const nums=(X,Y,w,h)=>s.pn?table(X,Y,w,h):free7(X,Y,w,h);
-  if(s.ml==='full'){photo(x,s,m+'-0',0,0,W,H,'bleed',m,1);const c=wide?[W*.54,H*.09,W*.41,H*.82]:[W*.07,top+B*(phone?.36:.48),W*.86,B*(phone?.6:.49)];x.save();x.shadowColor='rgba(40,25,20,.35)';x.shadowBlur=u*.03;x.fillStyle=BG[s.bg][1];x.globalAlpha=.93;x.beginPath();x.roundRect(...c,u*.035);x.fill();x.restore();deco(x,W,H,s,[c]);const h0=Math.min(c[3]*.24,c[2]*.24);head(c[0]+c[2]/2,c[1]+c[3]*.03,c[2]*.9,h0);nums(c[0]+c[2]*.06,c[1]+c[3]*.05+h0,c[2]*.88,c[3]*.91-h0);tape(x,W,s);return}
+  if(s.ml==='full'){photo(x,s,m+'-0',...(PAD?[-PAD[0],-PAD[1],PAD[4],PAD[5]]:[0,0,W,H]),'bleed',m,1);const c=wide?[W*.54,H*.09,W*.41,H*.82]:[W*.07,top+B*(phone?.36:.48),W*.86,B*(phone?.6:.49)];x.save();x.shadowColor='rgba(40,25,20,.35)';x.shadowBlur=u*.03;x.fillStyle=BG[s.bg][1];x.globalAlpha=.93;x.beginPath();x.roundRect(...c,u*.035);x.fill();x.restore();deco(x,W,H,s,[c]);const h0=Math.min(c[3]*.24,c[2]*.24);head(c[0]+c[2]/2,c[1]+c[3]*.03,c[2]*.9,h0);nums(c[0]+c[2]*.06,c[1]+c[3]*.05+h0,c[2]*.88,c[3]*.91-h0);tape(x,W,s);return}
   const A=wide?[W*.04,top+B*.05,W*.45,B*.9]:[W*.07,top+B*.02,W*.86,B*(OP===4?.5:.44)],hh=wide?B*.24:Math.min(B*.13,W*.2),N=wide?[W*.53,top+B*.04,W*.43,B*.92]:[W*.07,A[1]+A[3]+B*.012,W*.86,B*(OP===4?.47:.53)],c=OP===1?1:OP===2&&wide?1:2,r=OP/c,g=u*.045;T([A,N]);
   for(let i=0;i<OP;i++){const w=(A[2]-g*(c-1))/c,h=(A[3]-g*(r-1))/r;photo(x,s,m+'-'+i,A[0]+(w+g)*(i%c),A[1]+(h+g)*(i/c|0),w,h,s.fr,i+m,1)}
   head(N[0]+N[2]/2,N[1],N[2]*.9,hh);nums(N[0]+(s.pn?0:N[2]*.03),N[1]+hh+B*.01,N[2]*(s.pn?1:.94),N[3]-hh-B*.02);return}
@@ -385,9 +386,14 @@ function drawMonth(x,W,H,s,m,size){
   if(s.ml==='under'){const sz=Math.min(W*.8,(B-hh)*.52)*Math.min(1.1,s.osize),X=(W-sz)/2,Y=top+hh+B*.01,gy=Y+sz+B*.025,g=[W*.09,gy,W*.82,H-bot-gy-B*.01];T([[X,Y,sz,sz],[W*.01,top,W*.98,hh],g]);head(W/2,top,W*.88,hh);place(x,s,m,X,Y,sz,0);free7(...g)}
   else if(s.ml==='grid'){const sz=Math.min(W*.5,B*.34)*s.osize,g0=top+Math.max(hh,sz)+B*.05,sq=W*.9,g=[W*.05,g0,W*.9,Math.min(H-bot-g0-H*.01,W*1.12)];T([[W*.05,top,W*.9,g0-top],g]);head(W*.27,top+(g0-top-hh)/2,W*.38,hh);place(x,s,m,W*.71-sz/2,top+(g0-top-sz)/2,sz,0);table(...g)}
   else{const rest=B-hh,sz=Math.min(W*.88,rest*.96)*Math.min(1,s.osize),free=rest-sz,big=free>u*.17,X=(W-sz)/2,Y=top+hh+(big?free*.12:free/2);T([[X,Y,sz,sz],[W*.01,top,W*.98,hh],...(big?[[mx,Y+sz,W-2*mx,H]]:[])]);head(W/2,top,W*.88,hh);place(x,s,m,X,Y,sz,1,s.wdM);if(big)memo(mx*1.4,Y+sz+u*.03,W-2.8*mx,H-bot-Y-sz-u*.05)}}}
-const SIZE={a4:['A4','210×297',210,297],a3:['A3','297×420',297,420],a5:['A5','148×210',148,210],b5:['B5','182×257',182,257],post:['엽서','100×148',100,148],wide:['와이드','420×210',210,420],desk:['탁상','200×150',150,200],sq:['정사각','2048px',2048,2048,1],phone:['폰 배경','1290×2796',1290,2796,1,1],pc:['PC 배경','2560×1440',1440,2560,1],my:['직접','mm 입력',0,0]};
-function dims(s){const z=SIZE[s.size];let w=z[2],h=z[3],px=!!z[4];if(s.size==='my'){w=s.cw;h=s.ch}else if(z[5]){}else if(s.size==='pc'||s.size==='desk'||s.size==='wide'){if(s.ori==='l')[w,h]=[h,w]}else if(s.ori==='l')[w,h]=[h,w];return{w,h,px,phone:!!z[5]}}
-function render(s,m,maxW,full){slots=[];dpos=[];TBX=null;CPG=s.mode==='year'?'y':m;FULL=full;const d=dims(s);let k=full?(d.px?1:300/25.4):maxW/d.w;if(full&&d.w*d.h*k*k>15.5e6)k=Math.sqrt(15.5e6/(d.w*d.h));const c=mk(d.w*k,d.h*k),x=c.getContext('2d');s.mode==='year'?drawYear(x,c.width,c.height,s,d):drawMonth(x,c.width,c.height,s,m,d);if(full)stickers(x,c.width,c.height,s,s.mode==='year'?'y':m,1);c.dpi=d.px?0:k*25.4;return c}
+// 오프린트미 탁상 캘린더: 만드는 크기 = 종이 + 사방 재단 여백 1mm. pr = 안전 여백(mm), 위쪽은 스프링 자리 12mm
+const SIZE={a4:['A4','210×297',210,297],a3:['A3','297×420',297,420],a5:['A5','148×210',148,210],b5:['B5','182×257',182,257],post:['엽서','100×148',100,148],wide:['와이드','420×210',210,420],desk:['탁상','200×150',150,200],sq:['정사각','2048px',2048,2048,1],phone:['폰 배경','1290×2796',1290,2796,1,1],pc:['PC 배경','2560×1440',1440,2560,1],opw:['와이드','종이 260×160',262,162,0,0,10],opb:['베이직 가로','종이 208×148',210,150,0,0,10],opv:['베이직 세로','종이 148×208',150,210,0,0,10],opm:['미니','종이 88×113',90,115,0,0,8],my:['직접','mm 입력',0,0]};
+const OPS=['opw','opb','opv','opm'],isOP=s=>OPS.includes(s.size);
+function dims(s){const z=SIZE[s.size];let w=z[2],h=z[3],px=!!z[4];if(s.size==='my'){w=s.cw;h=s.ch}else if(z[5]||z[6]){}else if(s.size==='pc'||s.size==='desk'||s.size==='wide'){if(s.ori==='l')[w,h]=[h,w]}else if(s.ori==='l')[w,h]=[h,w];return{w,h,px,phone:!!z[5],pr:z[6]}}
+// 그림·글자가 들어가는 안쪽 자리. 배경은 바깥 재단 여백까지 그대로 이어 그린다
+const inBox=(d,W,H)=>{const k=W/d.w,f=d.pr,w=d.w-2-2*f;return[(1+f-w*.02)*k,13*k,w*1.04*k,(d.h-2-12-f)*k,W,H]};
+function render(s,m,maxW,full){slots=[];dpos=[];TBX=null;CPG=s.mode==='year'?'y':m;FULL=full;const d=dims(s);let k=full?(d.px?1:300/25.4):maxW/d.w;if(full&&d.w*d.h*k*k>15.5e6)k=Math.sqrt(15.5e6/(d.w*d.h));const c=mk(d.w*k,d.h*k),x=c.getContext('2d');const go=(w,h)=>s.mode==='year'?drawYear(x,w,h,s,d):drawMonth(x,w,h,s,m,d);
+ if(d.pr){const b=inBox(d,c.width,c.height);PAD=b;x.save();x.translate(b[0],b[1]);try{go(b[2],b[3])}finally{PAD=null}x.restore();for(const q of slots){q[1]+=b[0];q[2]+=b[1]}for(const q of hits){q[0]+=b[0];q[1]+=b[1]}if(TBX){TBX[0]+=b[0];TBX[1]+=b[1]}}else go(c.width,c.height);if(full)stickers(x,c.width,c.height,s,s.mode==='year'?'y':m,1);c.dpi=d.px?0:k*25.4;return c}
 
 // ---------- 상태 기본값 ----------
 const LOOK={ // 한 번에 바꾸는 느낌
@@ -437,7 +443,7 @@ const LOOK={ // 한 번에 바꾸는 느낌
  pixel:['픽셀 오락실','retro',{texAll:'pixel',pal:'real',mix:'plain',num:'square',nc:'white',nf:'pixel',lf:'pixel',bg:'sky',ts:'marker',dn:0,dk:'star',face:1,ink:'#2d2a3a'}],
  line:['색칠 도안','season',{texAll:'line',pal:'bold',mix:'plain',num:'circle',nc:'white',nf:'sans',lf:'round',bg:'snow',ts:'cut',dn:1,dk:'mix',face:1,ink:'#241f22'}]
 };
-const DEF=()=>({v:1,au:0,tp:{},mlang:'',mpen:0,mstar:0,mbg:{},mfr:{},frm:[],hand:0,dense:0,tone:'orig',ostar:0,halo:1,lin:0,lpen:0,tf:'',lbm:0,nat:0,look:'collage',mode:'year',y:2027,m:1,size:'a4',ori:'p',cw:210,ch:297,pick:[...SETS.season[1]],set:'season',seed:4,
+const DEF=()=>({v:1,bk:'grid',au:0,tp:{},mlang:'',mpen:0,mstar:0,mbg:{},mfr:{},frm:[],hand:0,dense:0,tone:'orig',ostar:0,halo:1,lin:0,lpen:0,tf:'',lbm:0,nat:0,look:'collage',mode:'year',y:2027,m:1,size:'a4',ori:'p',cw:210,ch:297,pick:[...SETS.season[1]],set:'season',seed:4,
  col:{1:'#5b9fe0',2:'#e2508a',3:'#7cc7b5',4:'#f58aa8',5:'#f2c244',6:'#d9343f',7:'#3f6fcb',8:'#e5484d',9:'#8b73cc',10:'#ee8a3a',11:'#86552f',12:'#4a9a5c'},
  pat:{1:'dot',2:'heart',3:'daisy',4:'big',5:'conf',6:'dot',7:'flor',8:'dot',9:'strip',10:'ging',11:'leo',12:'star'},
  ph:{},yl:'basic',fr:'tape',pr:'auto',pn:0,nm:{},ncc:'#8b73cc',ntc:'',nhc:'',tex:{},lock:{},own:{},ng:{},my:{},...LOOK.collage[2],title:'',orn:['strawberry','daisy'],lang:'num',nsize:1,arr:'grid',start:0,sun:1,sat:0,hol:1,wdY:0,wdM:1,tilt:1,osize:1,ml:'in',memo:1,evl:0,tape:0,phy:0,events:[],stk:[]});
