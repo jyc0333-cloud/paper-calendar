@@ -128,11 +128,19 @@ function photo(x,s,key,X,Y,w,h,fr,i=0,free){ // (X,Y,w,h) 칸 안에 비율을 �
  if(fr==='tape'){const c=P0[(s.fcs?i+1:i*3+s.seed+4)%P0.length];x.save();x.translate(0,b);x.rotate(-.06);const v=u*.1;x.scale(v,v);x.globalAlpha=.88;const p=path(bitPath.tape());x.fillStyle=css(hsl(c));x.fill(p);x.clip(p);x.scale(1/9,1/9);patFill(x,'ging',hsl(c),v/9,[-20,-5,40,10]);x.restore()}
  x.restore()}
 // 칸 안에 사진 여러 장을 가장 크게 들어가는 줄 수로 배치
+// 사진 지그재그: v<0 이면 \ , 0 이면 일렬, v>0 이면 / 모양. 줄이 여럿이면 줄마다 좌우로, 한 줄이면 사진마다 위아래로 번갈아 옮긴다
+const zigOf=(s,k)=>Math.max(-1,Math.min(1,+(s.pz||{})[String(k).split('-')[0]]||0));
+function zig(rows,A,v){if(!v)return rows;const a=Math.abs(v);
+ // 한 장이면 빈 자리가 더 넓은 쪽(좌우 또는 위아래)으로 옮긴다
+ if(rows.flat().length===1){const b=rows[0][0],X=b[2]/A[2]<=b[3]/A[3],k=Math.min(1,(1-.22*a)/(X?b[2]/A[2]:b[3]/A[3])),w=b[2]*k,h=b[3]*k,rx=(A[2]-w)/2,ry=(A[3]-h)/2;return[[[A[0]+rx+(X?rx*v:0),A[1]+ry+(X?0:ry*v),w,h]]]}
+ const dir=i=>(i%2?-1:1)*v;
+ if(rows.length>1)return rows.map((R,q)=>{const x0=R[0][0],w=R[R.length-1][0]+R[R.length-1][2]-x0,k=Math.min(1,A[2]*(1-.2*a)/w),rm=(A[2]-w*k)/2,cx=A[0]+A[2]/2+rm*dir(q);return R.map(b=>[cx+(b[0]-x0-w/2)*k,b[1]+b[3]*(1-k)/2,b[2]*k,b[3]*k])});
+ const R=rows[0],hh=Math.max(...R.map(b=>b[3])),k=Math.min(1,A[3]*(1-.2*a)/hh),x0=R[0][0],w=R[R.length-1][0]+R[R.length-1][2]-x0,cx=x0+w/2,cy=A[1]+A[3]/2,rm=Math.min((A[3]-hh*k)/2,hh*k*.4);return[R.map((b,i)=>[cx+(b[0]-cx)*k,cy-b[3]*k/2+rm*dir(i),b[2]*k,b[3]*k])]}
 function photos(x,s,keys,A){const n=keys.length,fs=keys.map((k,i)=>foOf(frOf(s,k,i))),pl=Math.max(...fs.map(f=>f[1])),mw=Math.max(...fs.map(f=>f[0]));let best=null;
  // 자동: 가로로 넓은 자리면 4:3, 세로로 긴 자리면 더 꽉 차는 쪽
  const Q=s.pr!=='auto'?[s.pr]:A[2]>A[3]?['43']:['43','34'];
- for(const pr of Q)for(let c=1;c<=n;c++){const t=pr==='auto'?s:{...s,pr},r=Math.ceil(n/c),w=A[2]/c,h=A[3]/r,g=keys.reduce((a,k)=>{const q=ratio(t,k),i=Math.min(w/mw,h/(1/q+pl));return a+i*i/q},0);if(!best||g>best.g*1.03)best={g,c,r,w,h,t}}
- const{c,r,w,h,t}=best,pad=Math.min(w,h)*.03;keys.forEach((k,i)=>{const row=i/c|0,inr=row===r-1?n-c*(r-1):c,X=A[0]+(A[2]-w*inr)/2+w*(i%c),Y=A[1]+h*row;photo(x,t,k,X+pad,Y+pad,w-2*pad,h-2*pad,frOf(s,k,i),i+s.seed%2)})}
+ const z3=n===3&&zigOf(s,keys[0])?(A[3]>A[2]*.9?1:3):0;for(const pr of Q)for(let c=1;c<=n;c++){if(z3&&c!==z3)continue;const t=pr==='auto'?s:{...s,pr},r=Math.ceil(n/c),w=A[2]/c,h=A[3]/r,g=keys.reduce((a,k)=>{const q=ratio(t,k),i=Math.min(w/mw,h/(1/q+pl));return a+i*i/q},0);if(!best||g>best.g*1.03)best={g,c,r,w,h,t}}
+ const{c,r,w,h,t}=best,pad=Math.min(w,h)*.03,v=zigOf(s,keys[0]),rows=[];keys.forEach((k,i)=>{const row=i/c|0,inr=row===r-1?n-c*(r-1):c,q=ratio(t,k),f=fs[i],cw=w-2*pad,ch=h-2*pad,X=A[0]+(A[2]-w*inr)/2+w*(i%c)+pad,Y=A[1]+h*row+pad;let b=[X,Y,cw,ch];if(v){const z=Math.min(cw/f[0],ch/(1/q+f[1])),bw=z*f[0],bh=z*(1/q+f[1]);b=[X+(cw-bw)/2,Y+(ch-bh)/2,bw,bh]}(rows[row]||(rows[row]=[])).push(b)});zig(rows,A,v).flat().forEach((b,i)=>photo(x,t,keys[i],...b,frOf(s,keys[i],i),i+s.seed%2))}
 // 사진 수에 맞춘 자동 배치: 가로 사진 4:3, 세로 사진 3:4를 지키며 줄을 나눠 가장 크게 놓는다
 // 사진 종이 색: 그 달 그림에 쓰인 색과 배경에서 뽑아 부드럽게 맞춘다
 const softC=(c,s)=>{let[h,t,l]=hsl(c);const dk=dark(s);if(t>12)t=Math.min(66,Math.max(30,t));l=dk?Math.min(80,Math.max(58,l)):Math.min(76,Math.max(54,l));let q=hex([h,t,l]),i=0;const b=BG[s.bg][1];while(far(q,b)<46&&i++<8){l+=dk?4:-4;q=hex([h,t,Math.max(34,Math.min(90,l))])}return q};
@@ -142,14 +150,14 @@ const tintOf=(s,m)=>{const p=M[s.pick[m-1]],A=p[3].filter(q=>q[1]!==W&&q[1]!==K&
 const tintYear=s=>{const o=[];for(let i=0;i<12;i++){const c=tintOf(s,(i*5+s.seed)%12+1)[0];if(!o.some(z=>far(z,c)<30))o.push(c)}return o};
 const cntPh=(s,p)=>{let n=0;while(s.ph[p+'-'+n])n++;return n};
 function photosAuto(x,s,keys,A){const n=keys.length,own=s.pr!=='auto'&&!s.bf,Q=keys.map(k=>{if(own)return ratio(s,k);const im=PH.get(s.ph[k].i),r=im?im.naturalWidth/im.naturalHeight:4/3;return r>1.12?4/3:r<.9?3/4:1}),C=Q.map((q,i)=>{const[ow,oh]=foOf(frOf(s,keys[i],i));return ow/(1/q+oh)});let best=null;
- for(let r=1;r<=n;r++){ // r줄로 나누기: 줄마다 폭 합이 고르게
+ const z3=n===3&&zigOf(s,keys[0])?(A[3]>A[2]*.9?3:1):0;for(let r=1;r<=n;r++){if(z3&&r!==z3)continue; // r줄로 나누기: 줄마다 폭 합이 고르게
   const pre=[0];C.forEach(c=>pre.push(pre[pre.length-1]+c));const D=[...Array(r+1)].map(()=>Array(n+1).fill(1e9)),B=D.map(a=>a.map(()=>0));D[0][0]=0;const avg=pre[n]/r;
   for(let a=1;a<=r;a++)for(let j=a;j<=n;j++)for(let i=a-1;i<j;i++){const v=D[a-1][i]+(pre[j]-pre[i]-avg)**2;if(v<D[a][j]){D[a][j]=v;B[a][j]=i}}
   const R=[];for(let a=r,j=n;a>0;a--){R.unshift([B[a][j],j]);j=B[a][j]}
   let hs=R.map(([i,j])=>A[2]/(pre[j]-pre[i]));const mn=Math.min(...hs)*1.45;hs=hs.map(h=>Math.min(h,mn));const t=hs.reduce((a,b)=>a+b,0),k=Math.min(1,A[3]/t);hs=hs.map(h=>h*k);
   let g=0,mi=1e9;R.forEach(([i,j],q)=>{for(let e=i;e<j;e++){const a=hs[q]*hs[q]*C[e];g+=a;mi=Math.min(mi,a)}});const sc=g*.5+mi*n*.5;if(!best||sc>best.sc*1.02)best={sc,R,hs}}
  const{R,hs}=best,tot=hs.reduce((a,b)=>a+b,0),gap=Math.min((A[3]-tot)/(R.length+1),hs[0]*.12);let Y=A[1]+(A[3]-tot-gap*(R.length-1))/2;
- R.forEach(([i,j],q)=>{const h=hs[q],w=C.slice(i,j).reduce((a,b)=>a+b,0)*h;let X=A[0]+(A[2]-w)/2;for(let e=i;e<j;e++){const cw=C[e]*h,pd=h*.03;photo(x,own?s:{...s,pr:Q[e]===1?'11':Q[e]>1?'43':'34'},keys[e],X+pd,Y+pd,cw-2*pd,h-2*pd,frOf(s,keys[e],e),e+s.seed%2);X+=cw}Y+=h+gap})}
+ const rows=R.map(([i,j],q)=>{const h=hs[q],w=C.slice(i,j).reduce((a,b)=>a+b,0)*h,o=[];let X=A[0]+(A[2]-w)/2;for(let e=i;e<j;e++){const cw=C[e]*h;o.push([X,Y,cw,h]);X+=cw}Y+=h+gap;return o});zig(rows,A,zigOf(s,keys[0])).flat().forEach((b,e)=>{const pd=b[3]*.03;photo(x,own?s:{...s,pr:Q[e]===1?'11':Q[e]>1?'43':'34'},keys[e],b[0]+pd,b[1]+pd,b[2]-2*pd,b[3]-2*pd,frOf(s,keys[e],e),e+s.seed%2)})}
 const cache=new Map();
 // 오브제를 캔버스로: 120단위 = px, 여백 12단위 포함(144단위)
 const SOFT={'변장 동물':.8,'꿈나라 잠꾸러기':.82,'말랑 로봇단':.79};const VT=m=>m[1]==='손오림'?.96:m[1]==='몽실이'?.93:SOFT[m[1]]||(FACE[m[1]]?.86:1);
@@ -328,7 +336,8 @@ function deco(x,W,H,s,avoid){
  for(let t=0;t<n*70&&put.length<n;t++){const R0=u*(1.5+r()*(s.dn>2?1:1.7))*(t>n*35?.62:1),X=r()*(W-5*u)+2.5*u,Y=r()*(H-5*u)+2.5*u;if(avoid.some(a=>X+R0*.7>a[0]&&X-R0*.7<a[0]+a[2]&&Y+R0*.7>a[1]&&Y-R0*.7<a[1]+a[3])||put.some(p=>Math.hypot(p[0]-X,p[1]-Y)<(p[2]+R0)*(s.dn<2?4:1.7)))continue;put.push([X,Y,R0]);
   x.save();x.translate(X,Y);x.rotate(r()*.9-.45);bit(x,ks[r()*ks.length|0],R0,P0[r()*P0.length|0],L[r()*L.length|0],s);x.restore()}}
 // 날짜에 붙인 스티커는 그 날짜 숫자와 같은 비율로 커지고 작아진다. rr = 마지막으로 맞춘 숫자 반지름(가로·세로 비율)
-function fitAt(o,W,H){const p=o.at&&dpos.find(q=>q[0]===o.at[0]&&q[1]===o.at[1]);if(!p)return o;const rr=[p[4]/W,p[4]/H],r=Math.max(...rr),q={...o,rr};if(Array.isArray(o.rr)&&o.rr[0]>0&&o.rr[1]>0){q.z=o.z*r/Math.max(...o.rr);q.dx=o.dx*rr[0]/o.rr[0];q.dy=o.dy*rr[1]/o.rr[1]}else if(o.z/r>1.6||o.z/r<.4)q.z=r*(o.dx||o.dy?.7:1.3);q.x=p[2]/W+q.dx;q.y=p[3]/H+q.dy;return q}
+const ATZ=1.04;
+function fitAt(o,W,H){const p=o.at&&dpos.find(q=>q[0]===o.at[0]&&q[1]===o.at[1]);if(!p)return o;const rr=[p[4]/W,p[4]/H],r=Math.max(...rr),q={...o,rr,fz:1};if(Array.isArray(o.rr)&&o.rr[0]>0&&o.rr[1]>0){q.z=o.z*r/Math.max(...o.rr);q.dx=o.dx*rr[0]/o.rr[0];q.dy=o.dy*rr[1]/o.rr[1]}else if(o.z/r>1.6||o.z/r<.4)q.z=r*(o.dx||o.dy?.7:ATZ);/* 예전 기본 크기(1.3배)로 붙인 것은 새 기본 크기로 한 번만 바꾼다 */if(!o.fz&&!o.dx&&!o.dy&&Math.abs(q.z/r-1.3)<.02)q.z=r*ATZ;q.x=p[2]/W+q.dx;q.y=p[3]/H+q.dy;return q}
 function stickers(x,W,H,s,pg,live){for(const o0 of s.stk)if(o0.pg===pg){if(o0.at&&!o0.dx&&!o0.dy&&under(s,pg,...o0.at)===o0)continue;const o=live?fitAt(o0,W,H):o0,u=Math.min(W,H),ox=o.x,oy=o.y;x.save();x.translate(ox*W,oy*H);x.rotate(o.a||0);if(o.k==='text')letters(x,o.t,0,0,9e9,o.z*u,s,o.st,o.n||0,o.f);else if(o.k==='photo'){const im=PH.get(o.i),q=im?im.naturalHeight/im.naturalWidth:1,w=2*o.z*u,h=w*(o.fr==='circle'||o.fr==='heart'?1:o.fr==='pola'?q*.9+.18:q),S=slots.length;x.rotate(.028*s.tilt);photo(x,{...s,fcs:0,ph:{q:{i:o.i}}},'q',-w/2,-h/2,w,h,o.fr,0,1);slots.length=S}else bit(x,o.k,o.z*u,o.c,o.p,s);x.restore()}}
 function tape(x,W,s){if(!s.tape)return;if(PAD){const b=PAD;PAD=null;x.save();x.translate(-b[0],0);tape(x,b[4],s);x.restore();PAD=b;return}const h=W*.028,P0=palOf(s),c=hsl(P0[(s.seed+2)%P0.length]),u=h/9;x.save();x.scale(u,u);x.fillStyle=css(c);x.fillRect(0,0,W/u,9);patFill(x,['ging','strip','dot','daisy'][s.seed%4],c,u,[0,0,W/u,9]);x.restore()}
 // ---------- 한 장 그리기 ----------
@@ -372,7 +381,7 @@ function drawMonth(x,W,H,s,m,size){
  if(OP){const nums=(X,Y,w,h)=>s.pn?table(X,Y,w,h):free7(X,Y,w,h);
   if(s.ml==='full'){photo(x,s,m+'-0',...(PAD?[-PAD[0],-PAD[1],PAD[4],PAD[5]]:[0,0,W,H]),'bleed',m,1);const c=wide?[W*.54,H*.09,W*.41,H*.82]:[W*.07,top+B*(phone?.36:.48),W*.86,B*(phone?.6:.49)];x.save();x.shadowColor='rgba(40,25,20,.35)';x.shadowBlur=u*.03;x.fillStyle=BG[s.bg][1];x.globalAlpha=.93;x.beginPath();x.roundRect(...c,u*.035);x.fill();x.restore();deco(x,W,H,s,[c]);const h0=Math.min(c[3]*.24,c[2]*.24);head(c[0]+c[2]/2,c[1]+c[3]*.03,c[2]*.9,h0);nums(c[0]+c[2]*.06,c[1]+c[3]*.05+h0,c[2]*.88,c[3]*.91-h0);tape(x,W,s);return}
   const A=wide?[W*.04,top+B*.05,W*.45,B*.9]:[W*.07,top+B*.02,W*.86,B*(OP===4?.5:.44)],hh=wide?B*.24:Math.min(B*.13,W*.2),N=wide?[W*.53,top+B*.04,W*.43,B*.92]:[W*.07,A[1]+A[3]+B*.012,W*.86,B*(OP===4?.47:.53)],c=OP===1?1:OP===2&&wide?1:2,r=OP/c,g=u*.045;T([A,N]);
-  for(let i=0;i<OP;i++){const w=(A[2]-g*(c-1))/c,h=(A[3]-g*(r-1))/r;photo(x,s,m+'-'+i,A[0]+(w+g)*(i%c),A[1]+(h+g)*(i/c|0),w,h,s.fr,i+m,1)}
+  {const w=(A[2]-g*(c-1))/c,h=(A[3]-g*(r-1))/r,rows=[];for(let i=0;i<OP;i++)(rows[i/c|0]||(rows[i/c|0]=[])).push([A[0]+(w+g)*(i%c),A[1]+(h+g)*(i/c|0),w,h]);zig(rows,A,zigOf(s,m)).flat().forEach((b,i)=>photo(x,s,m+'-'+i,...b,s.fr,i+m,1))}
   head(N[0]+N[2]/2,N[1],N[2]*.9,hh);nums(N[0]+(s.pn?0:N[2]*.03),N[1]+hh+B*.01,N[2]*(s.pn?1:.94),N[3]-hh-B*.02);return}
  if(NP){const K0=[...Array(NP)].map((_,i)=>m+'-'+i);let A,sz,X,Y,HD;
   if(wide){const hh=Math.min(B*.23,W*.13),lw=W*(NP===1?.55:NP<4?.52:NP<7?.48:.43);sz=Math.min(lw*.94,(B-hh)*.95)*Math.min(1,s.osize);X=W*.025+(lw-sz)/2;Y=top+hh+(B-hh-sz)/2;A=[W*.025+lw+W*.01,top+B*.02,W-lw-W*.055,B*.96];T([[X-sz*.03,Y,sz*1.06,sz],A,[W*.02,top,lw,hh]]);HD=()=>head(W*.025+lw/2,top+B*.01,lw*.94,hh)}
@@ -446,7 +455,7 @@ const LOOK={ // 한 번에 바꾸는 느낌
  pixel:['픽셀 오락실','retro',{texAll:'pixel',pal:'real',mix:'plain',num:'square',nc:'white',nf:'pixel',lf:'pixel',bg:'sky',ts:'marker',dn:0,dk:'star',face:1,ink:'#2d2a3a'}],
  line:['색칠 도안','season',{texAll:'line',pal:'bold',mix:'plain',num:'circle',nc:'white',nf:'sans',lf:'round',bg:'snow',ts:'cut',dn:1,dk:'mix',face:1,ink:'#241f22'}]
 };
-const DEF=()=>({v:1,bk:'grid',au:0,tp:{},mlang:'',mpen:0,mstar:0,mbg:{},mfr:{},frm:[],hand:0,dense:0,tone:'orig',ostar:0,halo:1,lin:0,lpen:0,tf:'',lbm:0,nat:0,look:'collage',mode:'year',y:2027,m:1,size:'a4',ori:'p',cw:210,ch:297,pick:[...SETS.season[1]],set:'season',seed:4,
+const DEF=()=>({v:1,pz:{},bk:'grid',au:0,tp:{},mlang:'',mpen:0,mstar:0,mbg:{},mfr:{},frm:[],hand:0,dense:0,tone:'orig',ostar:0,halo:1,lin:0,lpen:0,tf:'',lbm:0,nat:0,look:'collage',mode:'year',y:2027,m:1,size:'a4',ori:'p',cw:210,ch:297,pick:[...SETS.season[1]],set:'season',seed:4,
  col:{1:'#5b9fe0',2:'#e2508a',3:'#7cc7b5',4:'#f58aa8',5:'#f2c244',6:'#d9343f',7:'#3f6fcb',8:'#e5484d',9:'#8b73cc',10:'#ee8a3a',11:'#86552f',12:'#4a9a5c'},
  pat:{1:'dot',2:'heart',3:'daisy',4:'big',5:'conf',6:'dot',7:'flor',8:'dot',9:'strip',10:'ging',11:'leo',12:'star'},
  ph:{},yl:'basic',fr:'tape',pr:'auto',pn:0,nm:{},ncc:'#8b73cc',ntc:'',nhc:'',tex:{},lock:{},own:{},ng:{},my:{},...LOOK.collage[2],title:'',orn:['strawberry','daisy'],lang:'num',nsize:1,arr:'grid',start:0,sun:1,sat:0,hol:1,wdY:0,wdM:1,tilt:1,osize:1,ml:'in',memo:1,evl:0,tape:0,phy:0,events:[],stk:[]});
