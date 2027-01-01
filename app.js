@@ -15,12 +15,15 @@ const toImg=b=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.on
 const phIds=()=>[...new Set([...Object.values(s.ph).map(p=>p.i),...s.stk.filter(o=>o.k==='photo').map(o=>o.i)])];
 async function loadPh(){let n=0;for(const i of phIds())if(!PH.has(i)){const b=await tx('readonly',t=>t.get(i));if(b)try{PH.set(i,await toImg(b));n++}catch(e){}}if(n){draw();panel()}}
 async function addPhoto(f){const im=await toImg(f),k=Math.min(1,1700/Math.max(im.naturalWidth,im.naturalHeight)),c=mk(im.naturalWidth*k,im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9)),id='p'+Date.now().toString(36)+(Math.random()*1e4|0);PH.set(id,await toImg(b));tx('readwrite',t=>t.put(b,id));return id}
-let want=null;const file=$('#file');const pick=w=>{want=w;file.multiple=w.t==='all'||w.t==='fill';file.value='';file.click()};
-file.onchange=async()=>{const fs=[...file.files];if(!fs.length||!want)return;const w=want;try{const ids=[];const lim=w.t==='fill'?(s.mode==='year'?nph():nph()*(13-s.m)):12;if(fs.length>3)note('사진을 넣는 중이에요…');for(const f of fs.slice(0,lim))ids.push(await addPhoto(f));
+const NMAX=()=>s.mode==='year'?20:12,pfx=()=>s.mode==='year'?'y':''+s.m;
+// 이 쪽 사진을 0번부터 빈 칸 없이 당긴다
+const packPh=p=>{const K=Object.keys(s.ph).filter(k=>k.startsWith(p+'-')&&/^\d+$/.test(k.slice(p.length+1))).sort((a,b)=>+a.slice(p.length+1)-+b.slice(p.length+1)),V=K.map(k=>s.ph[k]);K.forEach(k=>delete s.ph[k]);V.forEach((v,i)=>s.ph[p+'-'+i]=v);return V.length};
+let ms=0,want=null;const file=$('#file');const pick=w=>{want=w;file.multiple=['all','fill','deal'].includes(w.t);file.value='';file.click()};
+file.onchange=async()=>{const fs=[...file.files];if(!fs.length||!want)return;const w=want;try{const ids=[];const room=w.t==='fill'?NMAX()-Object.keys(s.ph).filter(k=>new RegExp('^'+pfx()+'-\\d+$').test(k)).length:0;if(w.t==='fill'&&room<1){note(`사진은 ${NMAX()}장까지 넣을 수 있어요.`);return}const lim=w.t==='fill'?room:w.t==='deal'?48:12;if(fs.length>3)note('사진을 넣는 중이에요…');for(const f of fs.slice(0,lim))ids.push(await addPhoto(f));
   if(w.t==='st'){addSt({k:'photo',i:ids[0],z:.14,fr:'pola'});return}
-  if(w.t==='fill'){snap();const n=nph(),K=[];for(let q=s.m;q<=(s.mode==='year'?s.m:12);q++)for(let i=0;i<n;i++)K.push((s.mode==='year'?'y':q)+'-'+i);
-   const own=K.slice(0,n),emp=own.filter(k=>!s.ph[k]),L=ids.length<n&&emp.length?[...emp,...own.filter(k=>s.ph[k])]:K;ids.forEach((i,j)=>s.ph[L[j]]={i,x:0,y:0,z:0});after();const left=own.filter(k=>!s.ph[k]).length;note(left?`사진 ${left}장을 더 넣을 수 있어요.`:ids.length>n?`${s.m}월부터 ${s.m+Math.ceil(ids.length/n)-1}월까지 사진을 넣었어요.`:fs.length>ids.length?`이 세트에는 ${n}장까지 들어가서 앞의 ${n}장만 넣었어요.`:'사진을 넣었어요. 저장을 누르면 끝이에요.');return}
-  snap();if(w.t==='all')ids.forEach((i,n)=>{const m=ids.length===1?s.m:n+1;s.ph[m+(s.mode==='year'||['in','under','grid'].includes(s.ml)?'-in':'-0')]={i,x:0,y:0,z:0}});else s.ph[w.k]={i:ids[0],x:0,y:0,z:0};if(tab!=='month'&&tab!=='kit')tab='photo';after()}catch(e){note('이 사진은 열 수 없어요. JPG나 PNG로 골라 주세요.')}};
+  if(w.t==='fill'){snap();const p=pfx();let n=packPh(p);ids.forEach(i=>s.ph[p+'-'+n++]={i,x:0,y:0,z:0});s.au=1;after();note(fs.length>ids.length?`${NMAX()}장까지 넣을 수 있어서 앞의 ${ids.length}장만 넣었어요.`:`사진 ${n}장에 맞춰 배치했어요.`);return}
+  if(w.t==='deal'){snap();for(const k in s.ph)if(/^\d+-\d+$/.test(k))delete s.ph[k];const N=ids.length,c={};ids.forEach((i,q)=>{const m=N<=12?q+1:Math.floor(q*12/N)+1,n=c[m]=(c[m]||0)+1;s.ph[m+'-'+(n-1)]={i,x:0,y:0,z:0}});s.au=1;after();note(N<12?`1월부터 ${N}월까지 한 장씩 넣었어요.`:`사진 ${N}장을 12달에 나눠 넣었어요.`);return}
+  snap();if(w.t==='all')ids.forEach((i,n)=>{const m=ids.length===1?s.m:n+1;s.ph[m+(s.mode==='year'||['in','under','grid'].includes(s.ml)?'-in':'-0')]={i,x:0,y:0,z:0}});else{s.ph[w.k]={i:ids[0],x:0,y:0,z:0};if(w.k.endsWith('-mo'))delete s.ph[w.k.replace('-mo','-in')]}if(tab!=='month'&&tab!=='kit')tab='photo';after()}catch(e){note('이 사진은 열 수 없어요. JPG나 PNG로 골라 주세요.')}};
 let noteT;const note=t=>{$('#note').textContent=t;$('#note').hidden=false;clearTimeout(noteT);noteT=setTimeout(()=>$('#note').hidden=true,3500)};
 // ---------- 미리보기 ----------
 const base=$('#base'),top_=$('#top'),paper=$('#paper');let raf=0,css0=[0,0];
@@ -30,7 +33,7 @@ function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{fit();c
 const R0=o=>{const u=Math.min(...css0);if(o.k==='text'){const w=[...o.t].length*o.z*u*.55+o.z*u*.3;return[w,o.z*u*.72]}if(o.k==='photo'){const im=PH.get(o.i),q=o.fr==='circle'||o.fr==='heart'||!im?1:im.naturalHeight/im.naturalWidth;return[o.z*u*1.06,o.z*u*(q+.06)]}return[o.z*u*(o.k==='tape'?2.1:1.25),o.z*u*(o.k==='tape'?.6:1.25)]};
 function overlay(){top_.width=base.width;top_.height=base.height;const x=top_.getContext('2d');stickers(x,top_.width,top_.height,s,pg());const k=top_.width/css0[0],o=s.stk[sel];const b=$('#sbox');
  if(o&&o.pg===pg()){const[w,h]=R0(o);b.hidden=false;b.style.cssText=`left:${o.x*css0[0]-w}px;top:${o.y*css0[1]-h}px;width:${2*w}px;height:${2*h}px;transform:rotate(${o.a||0}rad)`}else b.hidden=true;
- if(tab==='month'&&s.mode==='year'){const h=hits[s.m-1];if(h){x.strokeStyle='#d62f3f';x.lineWidth=2*k;x.setLineDash([7*k,5*k]);const p=3*k;x.beginPath();x.roundRect(h[0]+p,h[1]+p,h[2]-2*p,h[3]-2*p,10*k);x.stroke()}}}
+ if((tab==='month'||tab==='kit'&&ms)&&s.mode==='year'){const h=hits[s.m-1];if(h){x.strokeStyle='#d62f3f';x.lineWidth=2*k;x.setLineDash([7*k,5*k]);const p=3*k;x.beginPath();x.roundRect(h[0]+p,h[1]+p,h[2]-2*p,h[3]-2*p,10*k);x.stroke()}}}
 let drag=null,tapSlot=null;const pos=e=>{const r=paper.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
 paper.addEventListener('pointerdown',e=>{if(e.target.closest('#sdel'))return;const[x,y]=pos(e),o=s.stk[sel];
  if(e.target.closest('#ssize')&&o){snap();const dx=(x-o.x)*css0[0],dy=(y-o.y)*css0[1];drag={t:'z',d:Math.hypot(dx,dy),z:o.z,a:(o.a||0)-Math.atan2(dy,dx)}}
@@ -39,7 +42,7 @@ paper.addEventListener('pointerdown',e=>{if(e.target.closest('#sdel'))return;con
   else{if(sel>=0){sel=-1;overlay();panel();return}const sl=slots.slice().reverse().find(q=>x*base.width>=q[1]&&x*base.width<q[1]+q[3]&&y*base.height>=q[2]&&y*base.height<q[2]+q[4]);tapSlot=null;if(sl&&!hits.some(h=>s.mode==='year'&&x*base.width>=h[0]&&x*base.width<h[0]+h[2]&&y*base.height>=h[1]&&y*base.height<h[1]+h[3])){tapSlot=sl[0];return}const c=base.width;const h=hits.findIndex(h=>x*c>=h[0]&&x*c<h[0]+h[2]&&y*base.height>=h[1]&&y*base.height<h[1]+h[3]);if(h>=0&&s.mode==='year'){s.m=hits[h][4];og=null;go('month')}else if(s.mode==='month')go('month')}}
  overlay();if(drag){paper.setPointerCapture(e.pointerId);e.preventDefault()}});
 paper.addEventListener('pointermove',e=>{if(!drag)return;const[x,y]=pos(e),o=s.stk[sel];if(!o)return;if(drag.t==='m'){o.x=Math.min(1,Math.max(0,x-drag.x));o.y=Math.min(1,Math.max(0,y-drag.y))}else{const dx=(x-o.x)*css0[0],dy=(y-o.y)*css0[1];o.z=Math.min(.6,Math.max(.015,drag.z*Math.hypot(dx,dy)/drag.d));o.a=drag.a+Math.atan2(dy,dx)}overlay()});
-paper.addEventListener('click',()=>{const k=tapSlot;tapSlot=null;if(!k)return;if(s.ph[k]&&tab!=='kit')go('photo');else pick({k})});
+paper.addEventListener('click',()=>{const k=tapSlot;tapSlot=null;if(!k)return;if(s.ph[k]&&tab!=='kit')go('photo');else if(tab==='kit'&&!s.ph[k])pick({t:'fill'});else pick({k})});
 const end=()=>{if(drag){drag=null;persist()}};paper.addEventListener('pointerup',end);paper.addEventListener('pointercancel',end);
 $('#sdel').onclick=()=>{snap();s.stk.splice(sel,1);sel=-1;after()};
 // ---------- 섞기 ----------
@@ -65,12 +68,14 @@ const picker=(id,cur,attr,sel)=>{const my=Object.keys(s.my),G=[...(id==='st'?['�
  return `<div class="opts grp" style="--n:${G.length}">${G.map(g=>`<button type="button" data-pg="${id}" data-g="${g}" aria-pressed="${cur[0]===g}">${g}</button>`).join('')}</div>${sub?`<div class="scroll row">${sub.map((p,i)=>`<button type="button" data-ps="${id}" data-g="${p[0]}" aria-pressed="${cur[1]===p[0]||!sub.some(q=>q[0]===cur[1])&&!i}">${p[0]}</button>`).join('')}</div>`:''}<div class="thumbs">${L.filter(k=>M[k]||BIT[k]).map(k=>`<button type="button" data-${attr}="${k}" aria-pressed="${k===sel}"><canvas width="130" height="130"></canvas><span>${(M[k]||BIT[k])[0]}</span></button>`).join('')}</div>`};
 // ---------- 완성 세트 ----------
 const RK='yeonlyeok-sets';let rk=[];try{rk=JSON.parse(localStorage.getItem(RK)||'[]').filter(k=>LOOK[k.l]&&BG[k.bg]&&k.p.every(q=>M[q]))}catch(e){}
-let ky=1;const nph=()=>NPH[s.mode==='year'?s.yl:s.ml]||0,kitOf=id=>id[0]==='r'?rk.find(k=>k.id===id):KITS[+id.slice(1)];
+let ky=1;const nph=()=>NPH[s.mode==='year'?s.yl:s.ml]||0,kitOf=id=>!id?null:id[0]==='r'?rk.find(k=>k.id===id):KITS[+id.slice(1)];
 const moreKits=n=>{const N=[];while(N.length<n){const k=randKit(ky,N.slice(-4));k.id='r'+Date.now().toString(36)+N.length;N.push(k)}rk=[...N,...rk];for(const y of[true,false]){const o=rk.filter(k=>kitYear(k)===y);if(o.length>24){const x=new Set(o.slice(24));rk=rk.filter(k=>!x.has(k))}}try{localStorage.setItem(RK,JSON.stringify(rk))}catch(e){}return N};
+// 같은 그림·느낌의 연력 ↔ 월 달력 짝 찾기
+const twin=(id,y)=>{const k=id&&kitOf(id),L=KITS.map((q,i)=>[q,i]).filter(q=>kitYear(q[0])===!!y),f=k&&(L.find(q=>q[0].p===k.p)||L.find(q=>q[0].l===k.l));return(f||L[0])[1]};
 const useKit=id=>{const k=kitOf(id);if(!k)return;snap();sel=-1;s=fromKit(s,k,id);after()};
-const kc=new Map();function card(id){const k=kitOf(id),q={...fromKit(s,k,id),stk:[],size:'a4'},y=kitYear(k),key=[id,s.y,s.m,s.start,s.title,s.events.length,Object.entries(q.ph).filter(([a])=>a.startsWith(y?'y-':s.m+'-')).map(([a,f])=>a+Object.values(f)+PH.has(f.i)),fontsOk].join();let c=kc.get(key);if(!c){const h=hits,l=slots;c=render(q,s.m,k.ori==='p'?300:400,0);hits=h;slots=l;kc.set(key,c);if(kc.size>64)kc.delete(kc.keys().next().value)}return c}
+const kc=new Map();function card(id){const k=kitOf(id),q={...fromKit(s,k,id),stk:[],size:'a4'},y=kitYear(k),key=[id,s.y,s.m,s.start,s.title,s.events.length,Object.entries(q.ph).filter(([a])=>a.startsWith(y?'y-':s.m+'-')||y&&/-(mo|in)$/.test(a)).map(([a,f])=>a+Object.values(f)+PH.has(f.i)),fontsOk].join();let c=kc.get(key);if(!c){const h=hits,l=slots;c=render(q,s.m,k.ori==='p'?300:400,0);hits=h;slots=l;kc.set(key,c);if(kc.size>64)kc.delete(kc.keys().next().value)}return c}
 let fontsOk=0;
-const cards=L=>`<div class="kits">${L.map(([id,k])=>`<button type="button" data-kit="${id}" aria-pressed="${s.kit===id}"><canvas width="400" height="400"></canvas><b>${k.n}</b><span>${k.ori==='p'?'세로':'가로'} · 사진 ${NPH[k.lay]}장</span></button>`).join('')}</div>`;
+const cards=L=>`<div class="kits">${L.map(([id,k])=>`<button type="button" data-kit="${id}" aria-pressed="${s.kit===id}"><canvas width="400" height="400"></canvas><b>${k.n}</b><span>${k.ori==='p'?'세로':'가로'}${cntPh(s,kitYear(k)?'y':s.m)?' · 내 사진 '+cntPh(s,kitYear(k)?'y':s.m)+'장':''}</span></button>`).join('')}</div>`;
 // ---------- 조각 UI ----------
 const chips=(id,items,cur,cols)=>`<div class="opts" data-set="${id}" style="--n:${cols}">${items.map(([k,n])=>`<button type="button" data-v="${k}" aria-pressed="${String(k)===String(cur)}">${n}</button>`).join('')}</div>`;
 const ent=o=>Object.entries(o).map(([k,v])=>[k,v[0]]);
@@ -80,11 +85,15 @@ const colors=(id,cur,extra='')=>`<div class="cols" data-col="${id}">${extra}${[.
 const pats=(id,cur,c)=>`<div class="pats" data-pat="${id}">${Object.entries(PATS).map(([k,n])=>`<button type="button" data-p="${k}" data-pc="${c}" aria-pressed="${k===cur}"><canvas width="104" height="104"></canvas><span>${n}</span></button>`).join('')}</div>`;
 const H=t=>`<h3>${t}</h3>`;
 const P_={
-kit:()=>{const n=nph(),pre=s.mode==='year'?'y-':s.m+'-',has=[...Array(n)].filter((_,i)=>s.ph[pre+i]).length,R=rk.filter(k=>kitYear(k)===!!ky).map(k=>[k.id,k]),F=KITS.map((k,i)=>['k'+i,k]).filter(q=>kitYear(q[1])===!!ky);
- return `<div class="kbar"><div class="opts" style="--n:2"><button type="button" class="hot" data-fill ${n?'':'disabled'}>${!n?'세트를 골라 주세요':(s.mode==='year'?'':s.m+'월 ')+'사진 '+n+'장 '+(has===n?'바꾸기':'넣기')}</button><button type="button" class="sv" data-save>저장하기</button></div></div>
- <p>세트를 고르고 사진만 넣으면 완성돼요. ${ky?'미리보기의 사진 칸을 눌러 한 장씩 바꿀 수도 있어요.':'사진을 여러 장 고르면 다음 달까지 이어서 들어가요.'}</p>
- <div class="opts grp" style="--n:2"><button type="button" data-ky="1" aria-pressed="${!!ky}">1년 연력</button><button type="button" data-ky="0" aria-pressed="${!ky}">월 달력</button></div>${ky?'':months()}
- <div class="opts" style="--n:1"><button type="button" class="pk" data-rk>랜덤 세트 6개 뽑기</button></div>`
+kit:()=>{const y=s.mode==='year',p=pfx(),n=cntPh(s,p),m=s.m,R=rk.filter(k=>kitYear(k)===!!ky).map(k=>[k.id,k]),F=KITS.map((k,i)=>['k'+i,k]).filter(q=>kitYear(q[1])===!!ky),mo=s.ph[m+'-mo'],inn=s.ph[m+'-in'],on=!y||ms;
+ const pool=[...new Set([...((kitOf(s.kit||'')||{}).p||s.pick),...s.pick,...SETS.paper5[1],...SETS.paper4[1],...SETS.paper7[1]])].filter(k=>M[k]&&!M[k].my).slice(0,36);
+ return `<div class="kbar"><div class="opts" style="--n:2"><button type="button" class="hot" data-fill>${y?'':m+'월 '}사진 ${n?'더 ':''}넣기</button><button type="button" class="sv" data-save>저장하기</button></div></div>`
+ +(n?`<div class="strip">${[...Array(n)].map((_,i)=>{const im=PH.get(s.ph[p+'-'+i].i);return`<div><button type="button" class="t" data-ph="${p}-${i}" aria-label="${i+1}번째 사진 바꾸기">${im?`<img src="${im.src}" alt="">`:i+1}</button><button type="button" class="x" data-drop="${p}-${i}" aria-label="${i+1}번째 사진 빼기"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>`}).join('')}</div><p>사진 ${n}장을 자동으로 배치했어요. 사진을 누르면 그 사진만 바꿀 수 있어요.</p>`:`<p>세트를 고르고 사진을 원하는 만큼 넣으면 장수에 맞춰 자동으로 배치돼요. ${y?'20':'한 달에 12'}장까지 넣을 수 있어요.</p>`)
+ +`<div class="opts grp" style="--n:2"><button type="button" data-ky="1" aria-pressed="${!!ky}">1년 연력</button><button type="button" data-ky="0" aria-pressed="${!ky}">월 달력</button></div>`
+ +(ky?'':months()+`<div class="opts" style="--n:1"><button type="button" class="pk" data-deal>사진 여러 장을 12달에 나눠 넣기</button></div>`)
+ +(y===!!ky?`<section id="msec"><h3>${on?m+'월만 바꾸기':'원하는 달만 바꾸기'}</h3>${y?`<div class="months">${[...Array(12)].map((_,i)=>`<button type="button" data-ms="${i+1}" aria-pressed="${!!ms&&m===i+1}">${i+1}</button>`).join('')}</div>`:''}`
+ +(on?`<div class="opts" style="--n:3"><button type="button" class="hot" data-ph="${m}-mo">${mo||inn?'다른 사진으로':'사진으로 바꾸기'}</button><button type="button" data-swap>그림 섞기</button><button type="button" data-orig>처음 그림으로</button></div>${mo||inn?`<div class="opts" style="--n:2"><button type="button" data-pshape="mo" aria-pressed="${!!mo}">사진 카드</button><button type="button" data-pshape="in" aria-pressed="${!mo}">그림 모양대로</button></div>`:''}<div class="scroll row pks">${pool.map(k=>`<button type="button" data-pick="${k}" aria-pressed="${!mo&&!inn&&k===s.pick[m-1]}"><canvas width="130" height="130"></canvas><span></span></button>`).join('')}</div>`:`<p>달 번호나 미리보기의 그림을 누르면 그 달만 사진이나 다른 그림으로 바꿀 수 있어요.</p>`)+`</section>`:'')
+ +`<div class="opts" style="--n:1;margin-top:18px"><button type="button" class="pk" data-rk>랜덤 세트 6개 뽑기</button></div>`
  +(R.length?H('새로 뽑은 세트')+cards(R):'')+H('추천 완성 세트')+cards(F)},
 look:()=>{const cur=lg||lgOf(s.look),g=LG.find(q=>q[0]===cur),cs=sg||(SG.find(q=>q[1].includes(s.set))||SG[0])[0];
  return `<div class="opts grp first" style="--n:${LG.length}">${LG.map(q=>`<button type="button" data-lg="${q[0]}" aria-pressed="${q[0]===cur}">${q[0]}</button>`).join('')}</div><div class="thumbs chr">${g[1].map(k=>`<button type="button" data-look="${k}" aria-pressed="${s.look===k}"><canvas width="230" height="230"></canvas><span>${LOOK[k][0]}</span></button>`).join('')}</div>`
@@ -150,7 +159,11 @@ function panel(){const p=$('#panel'),y=p.scrollTop,wy=scrollY,xs=[...p.querySele
  const o=s.stk[sel],v={ttl:s.title,cw:s.cw,ch:s.ch,stx:o&&o.t};for(const k in v){const e=$('#'+k);if(e)e.value=v[k]??''}
  p.querySelectorAll('[data-ev]').forEach(i=>{i.value=s.events.find(e=>e.m===s.m&&e.d===+i.dataset.ev).t||''});
  if(lastTab===tab){p.scrollTop=y;p.querySelectorAll('.scroll').forEach((e,i)=>e.scrollLeft=xs[i]||0)}else p.scrollTop=0;lastTab=tab;thumbs()}
-const go=t=>{if(t!=='sticker')sel=-1;tab=t;panel();overlay();const b=$(`#tabs [data-t=${t}]`),r=$('#tabs');r.scrollLeft=b.offsetLeft-r.clientWidth/2+b.offsetWidth/2};
+let free=0;
+const setFree=v=>{free=v;$('#app').classList.toggle('simple',!v);document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.free===v));dispatchEvent(new Event('resize'))};
+const toMonth=()=>{ms=1;panel();overlay();const e=$('#msec');if(e){const P=$('#panel'),b=$('.kbar');P.scrollTop+=e.getBoundingClientRect().top-P.getBoundingClientRect().top-(b?b.offsetHeight:0)}};
+$('#mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;const v=+b.dataset.free;setFree(v);if(v){if(tab==='kit')go('look')}else go('kit')};
+const go=t=>{if(!free&&t!=='kit'){if(t==='month'){tab='kit';ky=s.mode==='year'?1:0;return toMonth()}if(t==='look')t='kit';else setFree(1)}if(t!=='sticker')sel=-1;tab=t;panel();overlay();const b=$(`#tabs [data-t=${t}]`),r=$('#tabs');r.scrollLeft=b.offsetLeft-r.clientWidth/2+b.offsetWidth/2};
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.t)};
 const setCol=(g,c)=>{if(g==='body'){s.col[s.m]=c;s.own[s.m]=1}else if(g==='nbg'){s.nc='own';s.ncc=c}else if(g==='ntx')s.ntc=c;else if(g==='nho')s.nhc=c;else if(g==='nmo'){if(c)s.nm[s.m]=c;else delete s.nm[s.m]}else if(s.stk[sel])s.stk[sel].c=c};
 const addSt=o=>{snap();s.stk.push({pg:pg(),x:.3+Math.random()*.4,y:.3+Math.random()*.4,a:Math.random()*.3-.15,...o});sel=s.stk.length-1;after()};
@@ -162,13 +175,13 @@ $('#panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(id==='sfr'){snap();o.fr=v;overlay();after();return}
   if(id==='mix'){snap();s.mix=v;recolorAll();after();return}
   if(id==='set'){snap();s.set=v;if(v!=='any')s.pick=s.pick.map((k,i)=>s.lock[i+1]?k:SETS[v][1][i]);after();if(v==='any'){undo.pop();shuffle('shape')}return}
-  if(id==='yl'&&s.bf){snap();s.bf=0;s.pr='auto';undo.pop()}if((id==='ml'||id==='yl')&&!['phone','sq'].includes(s.size)){const N=k=>/^[py]\d/.test(k);sel=-1;set({[id]:v,ori:N(v)?'l':N(s[id])?'p':s.ori});return}
+  if(id==='yl'&&s.bf){snap();s.bf=0;s.pr='auto';undo.pop()}if((id==='ml'||id==='yl')&&s.au){snap();s.au=0;undo.pop()}if((id==='ml'||id==='yl')&&!['phone','sq'].includes(s.size)){const N=k=>/^[py]\d/.test(k);sel=-1;set({[id]:v,ori:N(v)?'l':N(s[id])?'p':s.ori});return}
   if(id==='mode')sel=-1;
   if(id==='lf'){set({lf:v,tf:''});return}
   if(id==='nc'){set({nc:v,ntc:''});return}
   set({[id]:v});return}
  if(d.kit)return useKit(d.kit);if('fill'in d)return pick({t:'fill'});if('save'in d)return $('#save').click();
- if(d.ky){ky=+d.ky;panel();return}if('rk'in d){const N=moreKits(6);useKit(N[0].id);const h=$('#panel').querySelector('h3');h&&h.scrollIntoView({block:'nearest'});note('새 세트 6개를 뽑았어요.');return}
+ if(d.ky){ky=+d.ky;ms=0;if((s.mode==='year')!==!!ky){useKit('k'+twin(s.kit||'',ky))}else panel();return}if('rk'in d){const N=moreKits(6);useKit(N[0].id);const h=$('#panel').querySelector('h3');h&&h.scrollIntoView({block:'nearest'});note('새 세트 6개를 뽑았어요.');return}
  if(d.look){const L=LOOK[d.look];snap();Object.assign(s,{hand:0,dense:0,tone:'orig',ostar:0,halo:1,lin:0,lpen:0,tf:'',nsize:1,lang:'num',wdY:0,lbm:0,nat:0,osize:1,orn:['strawberry','daisy']},L[2],{look:d.look,set:L[1],nm:{},ntc:'',nhc:''});s.tex={};s.pick=s.pick.map((k,i)=>s.lock[i+1]?k:SETS[L[1]][1][i]);if(d.look==='collage'){const D=DEF();for(let i=1;i<=12;i++)if(!s.lock[i]){s.col[i]=D.col[i];s.pat[i]=D.pat[i]}}else if(L[2].nat){for(let i=1;i<=12;i++)if(!s.lock[i]){s.col[i]='';s.pat[i]=MIX[L[2].mix][1][i%MIX[L[2].mix][1].length]}}else recolorAll();after();return}
  if(d.shuf)return shuffle(d.shuf);
  if(d.pal){snap();s.pal=d.pal;recolorAll();after();return}
@@ -178,12 +191,18 @@ $('#panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!
  if('cut'in d)return openCut();
  if('new'in d)return openCut([]);
  if(d.my){const k=d.k;if(d.my==='put'){snap();s.pick[m-1]=k;delete s.ng[m];after()}if(d.my==='edit')openCut(s.my[k].p,k);if(d.my==='st'){tab='sticker';addSt({k,z:.1,c:'',p:'plain'})}if(d.my==='del'){snap();s.my={...s.my};delete s.my[k];s.pick=s.pick.map((q,i)=>q===k?(SETS[s.set]||SETS.season)[1][i]:q);s.stk=s.stk.filter(q=>q.k!==k);delete M[k];sel=-1;after()}return}
+ if(d.ms){ms=ms&&s.m===+d.ms?0:1;s.m=+d.ms;persist();panel();overlay();return}
+ if('deal'in d)return pick({t:'deal'});
+ if(d.drop){snap();const p=d.drop.split('-')[0];delete s.ph[d.drop];packPh(p);s.au=1;after();return}
+ if('swap'in d){snap();delete s.ph[m+'-mo'];delete s.ph[m+'-in'];const g=pgOf(s.pick[m-1]),L=(PG[g[0]]||PG.손오림).flatMap(q=>q[1]).filter(k=>M[k]&&!s.pick.includes(k));s.pick[m-1]=pickR(L);delete s.ng[m];after();return}
+ if('orig'in d){snap();delete s.ph[m+'-mo'];delete s.ph[m+'-in'];const q=(kitOf(s.kit||'')||{}).p||(SETS[s.set]||SETS.year)[1];s.pick[m-1]=q[m-1];delete s.ng[m];after();return}
+ if(d.pshape){const o=d.pshape==='mo'?'in':'mo';if(s.ph[m+'-'+o]){snap();s.ph[m+'-'+d.pshape]=s.ph[m+'-'+o];delete s.ph[m+'-'+o];after()}return}
  if(d.ph)return pick({k:d.ph});if(d.phx){snap();delete s.ph[d.phx];after();return}
  if('phclr'in d)return set({ph:{}});if('all12'in d)return pick({t:'all'});if('phst'in d)return pick({t:'st'});
  if(d.lg){lg=d.lg;panel();return}if(d.sg){sg=d.sg;panel();return}if('more'in d){more=!more;panel();return}
  if(d.pg){const v=[d.g,PG[d.g]?PG[d.g][0][0]:''];d.pg==='st'?ng=v:og=v;panel();return}
  if(d.ps){d.ps==='st'?ng=[ng[0],d.g]:og=[(og||pgOf(s.pick[m-1]))[0],d.g];panel();return}
- if(d.pick){snap();s.pick[m-1]=d.pick;delete s.ng[m];after();return}
+ if(d.pick){snap();if(tab==='kit'){delete s.ph[m+'-mo'];delete s.ph[m+'-in']}s.pick[m-1]=d.pick;delete s.ng[m];after();return}
  if('c'in d){snap();setCol(grp.col,d.c);after();return}
  if(d.p){snap();if(grp.pat==='body')s.pat[m]=d.p;else o.p=d.p;after();return}
  if(d.d){snap();const i=s.events.findIndex(q=>q.m===m&&q.d===+d.d);if(i>=0){if(s.events[i].i!==evi)s.events[i].i=evi;else s.events.splice(i,1)}else s.events.push({m,d:+d.d,i:evi,t:''});after();return}
@@ -273,7 +292,7 @@ $('#sv').addEventListener('click',async e=>{const b=e.target.closest('[data-dl]'
  if(k!=='all'){if(!rdy[k])return;const im=k!=='pdf';done(await out(fname()+'.'+k,rdy[k]),im?'이미지를 저장했어요.':'PDF를 저장했어요. 인쇄할 때 ‘실제 크기’로 맞춰 주세요.',im);return}
  if(rdy.all){done(await out(`${s.y}년 달력 12장.pdf`,rdy.all),'12달을 PDF 한 개로 저장했어요.');return}
  btns(false);const g=gen;try{const L=[];for(let m=1;m<=12;m++){say(`${m}월 만드는 중… (${m}/12)`);await wait();if(g!==gen)return;L.push(await page(s,m))}rdy.all=await pdf(L);$('#all12').textContent='12달 PDF 받기';say('다 만들었어요. ‘12달 PDF 받기’를 눌러 주세요.')}catch(e){say('12달을 만들지 못했어요. 다시 눌러 주세요.')}if(g===gen)btns(true)});
-$('#reset').onclick=()=>{snap();sel=-1;const l=undo;load({});undo=l;$('#sv').close();go('look');after()};
+$('#reset').onclick=()=>{snap();sel=-1;const l=undo;load({});undo=l;if(!free)s=fromKit(s,KITS[0],'k0'),ky=1,ms=0;$('#sv').close();go(free?'look':'kit');after()};
 // ---------- 작업 내보내기·불러오기 ----------
 const wsay=t=>{const e=$('#wmsg');if(e)e.textContent=t};
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
@@ -307,5 +326,5 @@ const T='0123456789.년월일요화수목금토 우리반의JANFEBMRPYULGSOCTVDW
 function start(){if(ready)return;ready=1;panel();draw();Promise.allSettled(Object.values(NF).map(v=>document.fonts.load(`${v[2]||400} 24px "${v[0]}"`,T+s.title))).then(()=>{fontsOk=1;draw();thumbs()});document.fonts.addEventListener('loadingdone',()=>{clearTimeout(rs);rs=setTimeout(draw,150)});if(window.claude&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{})}
 window.claude?.hot?.snapshot?.(()=>({s}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data);
-window.__cal={get s(){return s},set,shuffle,go,render};
+window.__cal={setFree,get s(){return s},set,shuffle,go,render};
 }
