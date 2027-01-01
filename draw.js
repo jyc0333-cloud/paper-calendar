@@ -226,7 +226,7 @@ function sticker(x,X,Y,r,d,s,info,ev,over){
  x.save();x.translate(X,Y);x.rotate((over.r()-.5)*.16*s.tilt);
  const sh=()=>{if(!clr){x.shadowColor='rgba(60,35,30,.22)';x.shadowBlur=r*.14;x.shadowOffsetY=r*.07}};
  let dy=0;
- const un=under(s,CPG,over.m,d);if(un){const T=x.getTransform(),k=Math.min(x.canvas.width,x.canvas.height)*un.z/Math.hypot(T.a,T.b);x.save();x.rotate(un.a||0);bit(x,un.k,k,un.c||'',un.p||'dot',s);x.restore();tcol=info.red?hc:info.blue?'#2f6fd0':'#2a2226'}
+ const un=under(s,CPG,over.m,d);if(un){const T=x.getTransform(),k=Math.min(x.canvas.width,x.canvas.height)*fitAt(un,x.canvas.width,x.canvas.height).z/Math.hypot(T.a,T.b);x.save();x.rotate(un.a||0);bit(x,un.k,k,un.c||'',un.p||'dot',s);x.restore();tcol=info.red?hc:info.blue?'#2f6fd0':'#2a2226'}
  else if(ev){x.save();x.scale(r*1.16,r*1.16);sh();x.fillStyle=EV[ev.i][1];x.fill(path(evPath[ev.i]()));x.restore();tcol=ev.i==='star'||ev.i==='cake'?'#4a2a2a':'#fff';dy=ev.i==='cake'?r*.2:ev.i==='heart'?-r*.1:0}
  else if(sp!=='none'){sh();x.fillStyle=bg;if(sp==='heart'||sp==='flower'){x.save();x.scale(r*1.14,r*1.14);x.fill(path(sp==='heart'?evPath.heart():pol(0,0,1,6,.7)));x.restore();if(sp==='heart')dy=-r*.1}else if(sp==='square')x.fillRect(-r*.92,-r*.88,r*1.84,r*1.76);else{x.beginPath();x.arc(0,0,r,0,7);x.fill()}}
  x.shadowColor='transparent';
@@ -327,8 +327,9 @@ function deco(x,W,H,s,avoid){
  if(!s.dn)return;const r=rnd(s.seed*977+13),u=Math.min(W,H)/100,n=[0,9,22,48][s.dn],ks=DECO[s.dk][1],put=[],P0=palOf(s),L=lpOf(s);
  for(let t=0;t<n*70&&put.length<n;t++){const R0=u*(1.5+r()*(s.dn>2?1:1.7))*(t>n*35?.62:1),X=r()*(W-5*u)+2.5*u,Y=r()*(H-5*u)+2.5*u;if(avoid.some(a=>X+R0*.7>a[0]&&X-R0*.7<a[0]+a[2]&&Y+R0*.7>a[1]&&Y-R0*.7<a[1]+a[3])||put.some(p=>Math.hypot(p[0]-X,p[1]-Y)<(p[2]+R0)*(s.dn<2?4:1.7)))continue;put.push([X,Y,R0]);
   x.save();x.translate(X,Y);x.rotate(r()*.9-.45);bit(x,ks[r()*ks.length|0],R0,P0[r()*P0.length|0],L[r()*L.length|0],s);x.restore()}}
-const atPos=(o,W,H)=>{const p=o.at&&dpos.find(q=>q[0]===o.at[0]&&q[1]===o.at[1]);return p?[p[2]/W+o.dx,p[3]/H+o.dy]:[o.x,o.y]};
-function stickers(x,W,H,s,pg,live){for(const o of s.stk)if(o.pg===pg){if(o.at&&!o.dx&&!o.dy&&under(s,pg,...o.at)===o)continue;const u=Math.min(W,H),[ox,oy]=live?atPos(o,W,H):[o.x,o.y];x.save();x.translate(ox*W,oy*H);x.rotate(o.a||0);if(o.k==='text')letters(x,o.t,0,0,9e9,o.z*u,s,o.st,o.n||0,o.f);else if(o.k==='photo'){const im=PH.get(o.i),q=im?im.naturalHeight/im.naturalWidth:1,w=2*o.z*u,h=w*(o.fr==='circle'||o.fr==='heart'?1:o.fr==='pola'?q*.9+.18:q),S=slots.length;x.rotate(.028*s.tilt);photo(x,{...s,fcs:0,ph:{q:{i:o.i}}},'q',-w/2,-h/2,w,h,o.fr,0,1);slots.length=S}else bit(x,o.k,o.z*u,o.c,o.p,s);x.restore()}}
+// 날짜에 붙인 스티커는 그 날짜 숫자와 같은 비율로 커지고 작아진다. rr = 마지막으로 맞춘 숫자 반지름(가로·세로 비율)
+function fitAt(o,W,H){const p=o.at&&dpos.find(q=>q[0]===o.at[0]&&q[1]===o.at[1]);if(!p)return o;const rr=[p[4]/W,p[4]/H],r=Math.max(...rr),q={...o,rr};if(Array.isArray(o.rr)&&o.rr[0]>0&&o.rr[1]>0){q.z=o.z*r/Math.max(...o.rr);q.dx=o.dx*rr[0]/o.rr[0];q.dy=o.dy*rr[1]/o.rr[1]}else if(o.z/r>1.6||o.z/r<.4)q.z=r*(o.dx||o.dy?.7:1.3);q.x=p[2]/W+q.dx;q.y=p[3]/H+q.dy;return q}
+function stickers(x,W,H,s,pg,live){for(const o0 of s.stk)if(o0.pg===pg){if(o0.at&&!o0.dx&&!o0.dy&&under(s,pg,...o0.at)===o0)continue;const o=live?fitAt(o0,W,H):o0,u=Math.min(W,H),ox=o.x,oy=o.y;x.save();x.translate(ox*W,oy*H);x.rotate(o.a||0);if(o.k==='text')letters(x,o.t,0,0,9e9,o.z*u,s,o.st,o.n||0,o.f);else if(o.k==='photo'){const im=PH.get(o.i),q=im?im.naturalHeight/im.naturalWidth:1,w=2*o.z*u,h=w*(o.fr==='circle'||o.fr==='heart'?1:o.fr==='pola'?q*.9+.18:q),S=slots.length;x.rotate(.028*s.tilt);photo(x,{...s,fcs:0,ph:{q:{i:o.i}}},'q',-w/2,-h/2,w,h,o.fr,0,1);slots.length=S}else bit(x,o.k,o.z*u,o.c,o.p,s);x.restore()}}
 function tape(x,W,s){if(!s.tape)return;if(PAD){const b=PAD;PAD=null;x.save();x.translate(-b[0],0);tape(x,b[4],s);x.restore();PAD=b;return}const h=W*.028,P0=palOf(s),c=hsl(P0[(s.seed+2)%P0.length]),u=h/9;x.save();x.scale(u,u);x.fillStyle=css(c);x.fillRect(0,0,W/u,9);patFill(x,['ging','strip','dot','daisy'][s.seed%4],c,u,[0,0,W/u,9]);x.restore()}
 // ---------- 한 장 그리기 ----------
 let hits=[],PAD=null;
@@ -391,7 +392,9 @@ const SIZE={a4:['A4','210×297',210,297],a3:['A3','297×420',297,420],a5:['A5','
 const OPS=['opw','opb','opv','opm'],isOP=s=>OPS.includes(s.size);
 function dims(s){const z=SIZE[s.size];let w=z[2],h=z[3],px=!!z[4];if(s.size==='my'){w=s.cw;h=s.ch}else if(z[5]||z[6]){}else if(s.size==='pc'||s.size==='desk'||s.size==='wide'){if(s.ori==='l')[w,h]=[h,w]}else if(s.ori==='l')[w,h]=[h,w];return{w,h,px,phone:!!z[5],pr:z[6]}}
 // 그림·글자가 들어가는 안쪽 자리. 배경은 바깥 재단 여백까지 그대로 이어 그린다
-const inBox=(d,W,H)=>{const k=W/d.w,f=d.pr,w=d.w-2-2*f;return[(1+f-w*.02)*k,13*k,w*1.04*k,(d.h-2-12-f)*k,W,H]};
+// 오브제 크기의 실제 최대값(배치마다 다름). 그림이 없는 배치는 0
+const objCap=(s,m)=>{if(s.mode==='year')return 1.15;const d=dims(s),b=d.pr?inBox(d,d.w,d.h):[0,0,d.w,d.h],wide=b[2]>b[3]*1.12,an=s.au?cntPh(s,m):0;if(!an&&['op1','op2','op4','full'].includes(s.ml))return 0;if(an||['p1','p2','p3'].includes(s.ml))return wide?1:1.05;return s.ml==='grid'?1.15:s.ml==='under'?(wide?1.15:1.1):1};
+const inBox=(d,W,H)=>{const k=W/d.w,f=d.pr,w=d.w-2-2*f;return[(1+f)*k,13*k,w*k,(d.h-2-12-f)*k,W,H]};
 function render(s,m,maxW,full){slots=[];dpos=[];TBX=null;CPG=s.mode==='year'?'y':m;FULL=full;const d=dims(s);let k=full?(d.px?1:300/25.4):maxW/d.w;if(full&&d.w*d.h*k*k>15.5e6)k=Math.sqrt(15.5e6/(d.w*d.h));const c=mk(d.w*k,d.h*k),x=c.getContext('2d');const go=(w,h)=>s.mode==='year'?drawYear(x,w,h,s,d):drawMonth(x,w,h,s,m,d);
  if(d.pr){const b=inBox(d,c.width,c.height);PAD=b;x.save();x.translate(b[0],b[1]);try{go(b[2],b[3])}finally{PAD=null}x.restore();for(const q of slots){q[1]+=b[0];q[2]+=b[1]}for(const q of hits){q[0]+=b[0];q[1]+=b[1]}if(TBX){TBX[0]+=b[0];TBX[1]+=b[1]}}else go(c.width,c.height);if(full)stickers(x,c.width,c.height,s,s.mode==='year'?'y':m,1);c.dpi=d.px?0:k*25.4;return c}
 

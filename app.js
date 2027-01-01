@@ -2,7 +2,7 @@
 const $=q=>document.querySelector(q),el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
 const KEY='yeonlyeok-v1';let s=DEF(),undo=[],tab='kit',sel=-1,evi='heart',ready=0;
 const load=o=>{s={...DEF(),...o};if(s.ml==='p4')s.ml='op4';for(const k in M)if(M[k].my)delete M[k];for(const k in s.my)addMy(k);s.pick=s.pick.map((k,i)=>M[k]?k:SETS.season[1][i]);s.stk=s.stk.filter(o=>o.k==='text'||o.k==='photo'||M[o.k]||BIT[o.k])};
-const addMy=k=>{const q=s.my[k];M[k]=[q.n,'내가 오린 것',q.g,q.p.map(p=>[p.d,p.c,'b',0,p.p])];M[k].my=1};
+const addMy=(k,q=s.my[k])=>{M[k]=[q.n,'내가 오린 것',q.g,q.p.map(p=>[p.d,p.c,'b',0,p.p])];M[k].my=1};
 const boot=d=>{let o=d&&d.s;if(!o)try{o=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(o)load(o);else s=fromKit(s,KITS[0],'k0');ky=s.mode==='year'?1:0;loadPh();start()};
 let saveT;const persist=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}},300)};
 const snap=()=>{undo.push(JSON.stringify(s));if(undo.length>60)undo.shift();$('#undo').disabled=false};
@@ -42,7 +42,7 @@ function fit(){const st=$('#stage'),d=dims(s),cs=getComputedStyle(st),W=st.clien
  // 달 넘김 버튼이 달력을 덮으면 달력 아래로 내린다
  const lap=s.mode==='month'&&(st.clientWidth-d.w*k)/2<56;if(lap)k=Math.min(W/d.w,(H-50)/d.h);css0=[d.w*k,d.h*k];paper.style.width=css0[0]+'px';paper.style.height=css0[1]+'px';paper.style.marginBottom=lap?'50px':'';const r=paper.getBoundingClientRect(),q=st.getBoundingClientRect();
  M.forEach((b,i)=>{b.style.top=lap?r.bottom-q.top+6+'px':'';b.style.left=lap?`calc(50% ${i?'+ 8px':'- 52px'})`:'';b.style.right=lap?'auto':''})}
-function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{fit();const k=Math.min(3,Math.max(2,devicePixelRatio||1)),c=render(s,s.m,Math.min(1500,css0[0]*k));base.width=c.width;base.height=c.height;base.getContext('2d').drawImage(c,0,0);TB=TBX&&[TBX[0]/base.width,TBX[1]/base.height,TBX[2]/base.width,TBX[3]/base.height];DP=dpos.map(q=>[q[0],q[1],q[2]/base.width,q[3]/base.height,q[4]/Math.min(base.width,base.height)]);if(!drag)for(const o of s.stk)if(o.at&&o.pg===pg())[o.x,o.y]=atPos(o,base.width,base.height);c.width=0;overlay();if(chk){const k=chk;chk=null;if(k.s!==JSON.stringify(s)&&(k.pic&&k.own||k.h===pix())&&$('#note').hidden)note(k.pic?'이 배치에는 그림이 없어서 달라지는 게 없어요. ‘배치·사진’에서 그림이 있는 배치를 골라 주세요.':'지금 화면에서는 달라지는 게 없는 설정이에요.')}$('#where').textContent=s.mode==='year'?s.y+'년 연력':s.y+'년 '+s.m+'월';$('#mprev').hidden=$('#mnext').hidden=s.mode==='year'})}
+function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{fit();const k=Math.min(3,Math.max(2,devicePixelRatio||1)),c=render(s,s.m,Math.min(1500,css0[0]*k));base.width=c.width;base.height=c.height;base.getContext('2d').drawImage(c,0,0);TB=TBX&&[TBX[0]/base.width,TBX[1]/base.height,TBX[2]/base.width,TBX[3]/base.height];DP=dpos.map(q=>[q[0],q[1],q[2]/base.width,q[3]/base.height,q[4]/Math.min(base.width,base.height)]);if(!drag)for(const o of s.stk)if(o.at&&o.pg===pg())Object.assign(o,fitAt(o,base.width,base.height));c.width=0;overlay();if(chk){const k=chk;chk=null;if(k.s!==JSON.stringify(s)&&(k.pic&&k.own||k.h===pix())&&$('#note').hidden)note(k.pic?'이 배치에는 그림이 없어서 달라지는 게 없어요. ‘배치·사진’에서 그림이 있는 배치를 골라 주세요.':'지금 화면에서는 달라지는 게 없는 설정이에요.')}$('#where').textContent=s.mode==='year'?s.y+'년 연력':s.y+'년 '+s.m+'월';$('#mprev').hidden=$('#mnext').hidden=s.mode==='year'})}
 const R0=o=>{const u=Math.min(...css0);if(o.k==='text'){const w=[...o.t].length*o.z*u*.55+o.z*u*.3;return[w,o.z*u*.72]}if(o.k==='photo'){const im=PH.get(o.i),q=o.fr==='circle'||o.fr==='heart'||!im?1:im.naturalHeight/im.naturalWidth;return[o.z*u*1.06,o.z*u*(q+.06)]}return[o.z*u*(o.k==='tape'?2.1:1.25),o.z*u*(o.k==='tape'?.6:1.25)]};
 // 오프린트미 크기일 때만 보이는 재단선·스프링 자리. 저장 파일에는 그리지 않는다
 function guide(x){const d=dims(s);if(!d.pr)return;const k=top_.width/d.w,W=d.w,H=d.h;x.save();x.scale(k,k);x.fillStyle='rgba(255,255,255,.34)';x.fillRect(0,0,W,13);const n=Math.round((W-12)/8);for(let i=0;i<=n;i++){const X=6+(W-12)*i/n;x.fillStyle='rgba(50,55,65,.5)';x.beginPath();x.roundRect(X-1.3,4.4,2.6,3.4,.7);x.fill();x.strokeStyle='rgba(50,55,65,.5)';x.lineWidth=.7;x.beginPath();x.moveTo(X,0);x.lineTo(X,5);x.stroke()}
@@ -108,7 +108,9 @@ const pats=(id,cur,c)=>`<div class="pats" data-pat="${id}">${Object.entries(PATS
 const H=t=>`<h3>${t}</h3>`;
 const scope=()=>s.mode==='month'?`<div class="opts" style="--n:2"><button type="button" data-sc="all" aria-pressed="${sc==='all'}">12달 모두</button><button type="button" data-sc="one" aria-pressed="${sc==='one'}">${s.m}월만</button></div>`:'';
 const szc=([k,v])=>[k,`${v[0]}<small>${v[1]}</small>`];
-const opBox=()=>chips('size',OPS.map(k=>szc([k,SIZE[k]])),s.size,2)+(isOP(s)?`<p>받침대를 뺀 종이 크기예요. 재단 여백 1mm까지 넣어 ${SIZE[s.size][2]}×${SIZE[s.size][3]}mm로 저장돼요. 미리보기의 점선은 잘리는 선, 빨간 선은 안전선이에요. 스티커와 제목은 빨간 선 안에 두세요. 이 선과 스프링 표시는 저장한 파일에 나오지 않아요.${s.mode==='year'?' 주문용 25쪽 PDF는 월 달력에서 만들 수 있어요.':' 저장 창에서 주문용 25쪽 PDF를 받을 수 있어요.'}</p>`:'');
+const opBox=()=>chips('size',OPS.map(k=>szc([k,SIZE[k]])),s.size,2)+(isOP(s)?`<p>받침대를 뺀 종이 크기예요. 재단 여백 1mm까지 넣어 ${SIZE[s.size][2]}×${SIZE[s.size][3]}mm로 저장돼요. 미리보기의 점선은 잘리는 선, 빨간 선은 안전선이에요. 스티커와 제목은 빨간 선 안에 두세요. 이 선과 스프링 표시는 저장한 파일에 나오지 않아요.</p>`:'')+`<div class="opts" style="--n:1"><button type="button" data-od>오프린트미 25쪽 만들기</button></div>`;
+const oszT=()=>{const c=objCap(s,s.m),p=Math.round(Math.min(c,s.osize)/c*100);return p>=100?'최대':p+'%'};
+const osz=()=>{const c=objCap(s,s.m);return c?`<label class="rng"><span>오브제 크기</span><input type="range" id="r-osize" data-range="osize" min="0.4" max="${c}" step="0.01" value="${Math.min(c,s.osize)}"><output id="osv">${oszT()}</output></label>`:`<p>지금 배치에는 그림이 없어서 오브제 크기를 바꿀 수 없어요.</p>`};
 const P_={
 kit:()=>{const y=s.mode==='year',p=pfx(),n=cntPh(s,p),m=s.m,R=rk.filter(k=>kitYear(k)===!!ky).map(k=>[k.id,k]),F=KITS.map((k,i)=>['k'+i,k]).filter(q=>kitYear(q[1])===!!ky),mo=s.ph[m+'-mo'],inn=s.ph[m+'-in'],on=!y||ms;
  const pool=[...new Set([...((kitOf(s.kit||'')||{}).p||s.pick),...s.pick,...SETS.paper5[1],...SETS.paper4[1],...SETS.paper7[1]])].filter(k=>M[k]&&!M[k].my).slice(0,36);
@@ -158,7 +160,7 @@ photo:()=>{const y=s.mode==='year',m=s.m,n=(y?{y2:2,y3:3,photo:1}[s.yl]:{p1:1,p2
 size:()=>H('종류')+chips('mode',[['year','연력 (1년)'],['month','월 달력 (1달)']],s.mode,2)+H('연도')+chips('y',[2027,2028,2029,2030,2031].map(y=>[y,y]),s.y,5)
  +(s.mode==='month'?H('월')+chips('m',[...Array(12)].map((_,i)=>[i+1,i+1+'월']),s.m,6)+(s.ml==='in'?`<div class="opts" style="--n:1">${tog('memo','메모 줄 넣기')}</div>`:''):s.events.length?`<div class="opts" style="--n:1">${tog('evl','기념일 이름을 아래에 적기')}</div>`:'')
  +H('크기')+chips('size',Object.entries(SIZE).filter(([k])=>!OPS.includes(k)).map(szc),s.size,3)+H('오프린트미 탁상 캘린더')+opBox()+(s.size==='my'?`<div class="two"><label class="fld"><span>가로</span><input type="number" id="cw" min="40" max="1200" inputmode="numeric"></label><label class="fld"><span>세로</span><input type="number" id="ch" min="40" max="1200" inputmode="numeric"></label></div>`:'')
- +(['phone','sq','my',...OPS].includes(s.size)?'':H('방향')+chips('ori',[['p','세로'],['l','가로']],s.ori,2))+(s.size==='phone'?range('phy','위아래 위치',s.phy,-18,16,1):'')+range('osize','오브제 크기',s.osize,.75,1.15,.01)
+ +(['phone','sq','my',...OPS].includes(s.size)?'':H('방향')+chips('ori',[['p','세로'],['l','가로']],s.ori,2))+(s.size==='phone'?range('phy','위아래 위치',s.phy,-18,16,1):'')+osz()
 };
 const months=()=>`<div class="months">${[...Array(12)].map((_,i)=>`<button type="button" data-m="${i+1}" aria-pressed="${s.m===i+1}">${i+1}</button>`).join('')}</div>`;
 const phRow=(k,n)=>{const f=s.ph[k];return`<div class="ph"><div class="opts" style="--n:${f?2:1}"><button type="button" class="${f?'':'pk'}" data-ph="${k}">${f?n+' 바꾸기':'＋ '+n+' 넣기'}</button>${f?`<button type="button" data-phx="${k}">사진 빼기</button>`:''}</div>${f?range('p-z-'+k,'확대',f.z,0,200,2)+range('p-x-'+k,'좌우',f.x,-50,50,1)+range('p-y-'+k,'위아래',f.y,-50,50,1):''}</div>`};
@@ -341,17 +343,16 @@ async function zip(files){const E=new TextEncoder(),out=[],dir=[];let off=0;cons
   dir.push(h(1));const l=h(0);out.push(l,blob);off+=l.length+u.length}
  const cs=dir.reduce((q,b)=>q+b.length,0),e=new Uint8Array(22),v=new DataView(e.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,cs,true);v.setUint32(16,off,true);return new Blob([...out,...dir,e],{type:'application/zip'})}
 const one=()=>document.querySelectorAll('#sv [data-dl]'),all=()=>document.querySelectorAll('#sv [data-all]');
-const ALLN={jpg:'JPG 12장',png:'PNG 12장',pdfs:'PDF 12장 따로',pdf:'PDF 12장 한 파일',op:'주문용 PDF 25쪽 만들기'};
+const ALLN={jpg:'JPG 12장',png:'PNG 12장',pdfs:'PDF 12장 따로',pdf:'PDF 12장 한 파일'};
 // 휴대폰 브라우저에서는 공유 창으로 사진 앱에 바로 넣을 수 있다
 const canShare=f=>{try{return!window.claude&&matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:f})}catch(e){return false}};
 // 창을 열면 지금 달을 먼저, 이어서 12달을 만들어 둔다. 버튼은 준비되는 대로 켜진다
 // 오프린트미 순서: 표지, 1월 앞, 1월 뒤, … 12월 뒤
 const coverOf=q=>({...q,mode:'year',yl:'basic'}),backOf=q=>q.bk==='same'?q:{...q,ml:'grid',au:0,tp:{},ng:{},stk:q.stk.filter(o=>o.at&&o.k!=='photo')};
-const opShow=q=>{$('#opbox').hidden=!(isOP(q)&&q.mode==='month');if($('#opbox').hidden)return;[coverOf(q),q,backOf(q)].forEach((v,i)=>{const c=render(v,q.m,360,0),e=document.querySelectorAll('.opp canvas')[i];e.width=c.width;e.height=c.height;const x=e.getContext('2d');x.drawImage(c,0,0);stickers(x,c.width,c.height,v,v.mode==='year'?'y':q.m,1);document.querySelectorAll('.opp figcaption')[i].textContent=['표지',q.m+'월 앞면',q.m+'월 뒷면'][i]});document.querySelectorAll('[data-bk]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bk===(q.bk||'grid')))};
 $('#sv').addEventListener('close',()=>draw());
 $('#save').onclick=async()=>{const yr=s.mode==='year',sv=$('#sv');sv.showModal();sv.scrollTop=0;const g=++gen,d=dims(s),q=JSON.parse(JSON.stringify(s));rdy={jl:[],pl:[]};$('#fn').value=fnm;fnx();$('#svinfo').textContent=`${yr?s.y+' 연력':s.y+'년 달력 12장'} · ${isOP(s)?'오프린트미 ':''}${SIZE[s.size][0]} ${d.w}×${d.h}${d.px?'px':'mm'}`;$('#allbox').hidden=yr;$('#oneh').hidden=yr;$('#oneh').textContent=s.m+'월 한 장만 저장';$('#im').hidden=true;
  one().forEach(b=>{b.disabled=true;b.classList.toggle('hot',yr)});all().forEach(b=>{b.disabled=true;b.textContent=ALLN[b.dataset.all]});$('#bar12').hidden=true;say('파일을 만드는 중이에요…');await wait();
- try{await loadPh();const c=render(q,q.m,0,1),w=c.width,h=c.height,j=await blobOf(c,'image/jpeg',.94),p=await blobOf(c,'image/png');c.width=0;const k=d.px?.24:72/25.4,pg1={w:d.w*k,h:d.h*k,pw:w,ph:h};if(g!==gen)return;opShow(q);Object.assign(rdy,{png:p,jpg:j,pdf:await pdf([{...pg1,j:new Uint8Array(await j.arrayBuffer())}])});if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(j);$('#im').src=url;$('#im').hidden=false;one().forEach(b=>b.disabled=false);
+ try{await loadPh();const c=render(q,q.m,0,1),w=c.width,h=c.height,j=await blobOf(c,'image/jpeg',.94),p=await blobOf(c,'image/png');c.width=0;const k=d.px?.24:72/25.4,pg1={w:d.w*k,h:d.h*k,pw:w,ph:h};if(g!==gen)return;Object.assign(rdy,{png:p,jpg:j,pdf:await pdf([{...pg1,j:new Uint8Array(await j.arrayBuffer())}])});if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(j);$('#im').src=url;$('#im').hidden=false;one().forEach(b=>b.disabled=false);
   if(yr){say('받을 파일 종류를 눌러 주세요.');return}
   $('#bar12').hidden=false;for(let m=1;m<=12;m++){$('#bar12').value=m-1;say(`12달을 만드는 중이에요… (${m}/12)`);await wait();if(g!==gen)return;if(m===q.m){rdy.jl.push(j);continue}const c=render(q,m,0,1),b=await blobOf(c,'image/jpeg',.94);c.width=0;if(g!==gen)return;rdy.jl.push(b)}
   const L=[];for(const b of rdy.jl)L.push({...pg1,j:new Uint8Array(await b.arrayBuffer())});rdy.L=L;rdy.apdf=await pdf(L);rdy.sl=[];for(const p of L)rdy.sl.push(await pdf([p]));if(g!==gen)return;$('#bar12').hidden=true;all().forEach(b=>b.disabled=false);say('12달이 모두 준비됐어요. 받을 종류를 눌러 주세요.')
@@ -359,17 +360,66 @@ $('#save').onclick=async()=>{const yr=s.mode==='year',sv=$('#sv');sv.showModal()
 $('#svx').onclick=()=>{gen++;$('#sv').close()};$('#sv').addEventListener('cancel',()=>gen++);
 async function out(name,data){if(!window.claude){const l=document.createElement('a');l.href=URL.createObjectURL(data);l.download=name;l.click();return 1}if(!dl)dl=await Promise.race([claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),6000))]);if(!dl)return 0;try{await dl.save({filename:name,data});return 1}catch(e){return -1}}
 const done=(v,t,img)=>say(v===1?t:v===-1?'저장이 취소됐어요. 다시 누르면 받을 수 있어요.'+(img?' 아래 그림을 길게 눌러도 저장돼요.':''):img?'아래 그림을 길게 눌러 사진에 저장해 주세요.':'이 화면에서는 이 파일을 받을 수 없어요. Claude 앱이나 claude.ai에서 열어 주세요.');
-$('#sv').addEventListener('click',e=>{const b=e.target.closest('[data-bk]');if(!b||!rdy.L)return;s.bk=b.dataset.bk;rdy.op=null;document.querySelector('[data-all=op]').textContent=ALLN.op;opShow(JSON.parse(JSON.stringify(s)));after()});
 $('#sv').addEventListener('click',async e=>{const b=e.target.closest('[data-dl],[data-all]');if(!b||b.disabled)return;const k=b.dataset.dl,A=b.dataset.all;
  if(k){if(!rdy[k])return;const im=k!=='pdf';done(await out(fname()+'.'+k,rdy[k]),im?'이미지를 저장했어요.':'PDF를 저장했어요. 인쇄할 때 ‘실제 크기’로 맞춰 주세요.',im);return}
  const base=aname();if(A==='pdf'){done(await out(base+'.pdf',rdy.apdf),'12달을 PDF 한 개로 저장했어요. 인쇄할 때 ‘실제 크기’로 맞춰 주세요.');return}
- if(A==='op'){if(!rdy.op){const g=gen,lock=v=>{all().forEach(q=>q.disabled=v);document.querySelectorAll('[data-bk]').forEach(q=>q.disabled=v)};lock(true);$('#bar12').hidden=false;try{const q=JSON.parse(JSON.stringify(s)),R=[];say('표지를 만드는 중이에요…');await wait();R.push(await page(coverOf(q),q.m));for(let m=1;m<=12;m++){if(g!==gen)return;$('#bar12').value=m-1;say(`주문용 PDF를 만드는 중이에요… (${m}/12)`);await wait();R.push(rdy.L[m-1],q.bk==='same'?rdy.L[m-1]:await page(backOf(q),m))}rdy.op=await pdf(R)}catch(x){if(g===gen)say('주문용 PDF를 만들지 못했어요. 창을 닫고 다시 열어 주세요.')}if(g!==gen)return;$('#bar12').hidden=true;lock(false);if(rdy.op){b.textContent='주문용 PDF 25쪽 받기';say('25쪽이 준비됐어요. ‘주문용 PDF 25쪽 받기’를 눌러 주세요.')}return}
-  done(await out(`${ownN()||s.y+'년 달력'} 오프린트미 25쪽.pdf`,rdy.op),'주문용 PDF를 저장했어요. 오프린트미에서 ‘내 디자인 업로드’로 올려 주세요.');return}
  if(A==='png'&&!rdy.apng){const g=gen;all().forEach(q=>q.disabled=true);$('#bar12').hidden=false;try{const q=JSON.parse(JSON.stringify(s));for(let m=1;m<=12;m++){$('#bar12').value=m-1;say(`PNG 12장을 만드는 중이에요… (${m}/12)`);await wait();if(g!==gen)return;if(m===q.m){rdy.pl.push(rdy.png);continue}const c=render(q,m,0,1);rdy.pl.push(await blobOf(c,'image/png'));c.width=0}rdy.apng=1}catch(e){rdy.pl=[];if(g===gen)say('PNG를 만들지 못했어요. JPG 12장으로 받아 주세요.')}if(g!==gen)return;$('#bar12').hidden=true;all().forEach(q=>q.disabled=false);if(rdy.apng){b.textContent='PNG 12장 받기';say('PNG 12장이 준비됐어요. ‘PNG 12장 받기’를 눌러 주세요.')}return}
  const P=A==='pdfs',L=P?rdy.sl:A==='png'?rdy.pl:rdy.jl,F=L.map((q,i)=>new File([q],mname(i,P?'pdf':A),{type:P?'application/pdf':A==='png'?'image/png':'image/jpeg'}));
  if(canShare(F))try{await navigator.share({files:F});say('12장을 보냈어요.');return}catch(x){if(x.name==='AbortError'){say('취소했어요. 다시 누르면 저장할 수 있어요.');return}}
  done(await out(`${base} ${P?'PDF':A.toUpperCase()}.zip`,await zip(F.map(f=>[f.name,f]))),(P?'PDF 12장을':'이미지 12장을')+' 압축 파일 하나로 저장했어요. 파일을 누르면 12장이 풀려요.')});
 $('#reset').onclick=()=>{snap();sel=-1;const l=undo;load({});undo=l;if(!free)s=fromKit(s,KITS[0],'k0'),ky=1,ms=0;$('#sv').close();go(free?'look':'kit');after()};
+// ---------- 오프린트미 25쪽: 표지·앞면·뒷면에 파일을 넣어 합치기 ----------
+const OD={size:'',m:1,f:[null,null,null],gen:0,pdf:null,busy:0},ODN=['표지','앞면','뒷면'],odSay=t=>$('#odp').textContent=t,idsOf=q=>[...new Set([...Object.values(q.ph).map(p=>p.i),...q.stk.filter(o=>o.k==='photo').map(o=>o.i)])];
+// 다른 작업의 직접 오린 그림을 잠깐 바꿔 끼우고 그린 뒤 되돌린다(중간에 끊기지 않음)
+const renderAs=(q,m,w,full)=>{const keep=Object.keys(M).filter(k=>M[k].my).map(k=>[k,M[k]]),K=[hits,slots,dpos,TBX];for(const[k]of keep)delete M[k];for(const k in q.my)addMy(k,q.my[k]);try{const c=render(q,m,w,full);OD.emp=slots.filter(t=>!q.ph[t[0]]||!PH.has(q.ph[t[0]].i)).length;if(!full)stickers(c.getContext('2d'),c.width,c.height,q,q.mode==='year'?'y':m,1);return c}finally{for(const k in q.my)delete M[k];for(const[k,v]of keep)M[k]=v;[hits,slots,dpos,TBX]=K}};
+// 칸에 들어갈 작업 설정. 파일이 없으면 지금 작업에서 만든다
+const odWork=i=>{const f=OD.f[i],q=JSON.parse(JSON.stringify(f?f.s:s));q.size=OD.size;if(i===0)return q.mode==='year'?q:coverOf(q);const n={...q,mode:'month'};if(f||i===1)return n;if(OD.f[1]&&OD.f[1].s){const g={...JSON.parse(JSON.stringify(OD.f[1].s)),size:OD.size,mode:'month',bk:s.bk};return backOf(g)}return backOf(n)};
+const sameBack=()=>!OD.f[2]&&(s.bk==='same'||OD.f[1]&&OD.f[1].imgs);
+// 이미지 한 장을 종이에 맞춘다: 비율이 같으면 꽉 채우고, 다르면 안전 영역 안에 통째로 넣는다
+const odFit=(im,w)=>{const d=dims({size:OD.size}),k=w/d.w,c=mk(d.w*k,d.h*k),x=c.getContext('2d'),W=c.width,H=c.height,iw=im.naturalWidth,ih=im.naturalHeight;x.imageSmoothingQuality='high';if(!odOff(im)){x.drawImage(im,0,0,W,H);return c}
+ const p=mk(1,1).getContext('2d');p.drawImage(im,0,0,Math.max(1,iw*.02),Math.max(1,ih*.02),0,0,1,1);const q=p.getImageData(0,0,1,1).data;x.fillStyle=`rgb(${q[0]},${q[1]},${q[2]})`;x.fillRect(0,0,W,H);const X=(1+d.pr)*k,Y=13*k,bw=W-2*X,bh=H-Y-X,z=Math.min(bw/iw,bh/ih);x.drawImage(im,X+(bw-iw*z)/2,Y+(bh-ih*z)/2,iw*z,ih*z);return c};
+const odOff=im=>{const d=dims({size:OD.size});return Math.abs(Math.log(im.naturalWidth/im.naturalHeight/(d.w/d.h)))>.02};
+const freeImg=im=>URL.revokeObjectURL(im.src);
+async function odCanvas(i,m,w,full){if(i===2&&sameBack())i=1;const f=OD.f[i];if(f&&f.imgs){const im=await toImg(f.imgs[i?m-1:0]);try{return odFit(im,full?dims({size:OD.size}).w*300/25.4:w)}finally{freeImg(im)}}return renderAs(odWork(i),m,w,full)}
+// 압축 파일·PDF를 풀어 이미지 목록으로
+async function unzip(b){const u=new Uint8Array(await b.arrayBuffer()),v=new DataView(u.buffer),L=[];let e=u.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw 0;let p=v.getUint32(e+16,true);const n=v.getUint16(e+10,true);if(n>200)throw 0;
+ for(let i=0;i<n;i++){const me=v.getUint16(p+10,true),cs=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),sk=nl+v.getUint16(p+30,true)+v.getUint16(p+32,true),o=v.getUint32(p+42,true),name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));p+=46+sk;if(name.endsWith('/')||/(^|\/)(__MACOSX|\.)/.test(name))continue;
+  const st=o+30+v.getUint16(o+26,true)+v.getUint16(o+28,true);let d=new Blob([u.subarray(st,st+cs)]);if(me===8)d=await new Response(d.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();else if(me)throw 0;L.push({n:name.split('/').pop(),b:d})}return L}
+async function unpdf(b){const u=new Uint8Array(await b.arrayBuffer()),t=new TextDecoder('latin1').decode(u),R=/\/DCTDecode\/Length (\d+)>>\nstream\n/g,L=[];let m;while(m=R.exec(t)){const st=m.index+m[0].length;L.push(new Blob([u.subarray(st,st+ +m[1])],{type:'image/jpeg'}));R.lastIndex=st+ +m[1]}return L}
+async function odExpand(L,deep){const o=[];for(const{n,b}of L){if(/\.zip$/i.test(n)&&!deep)o.push(...await odExpand(await unzip(b),1));else if(/\.pdf$/i.test(n)){const g=await unpdf(b);if(!g.length)throw'이 PDF에서는 그림을 꺼낼 수 없어요. 이 앱에서 받은 PDF나 이미지로 넣어 주세요.';g.forEach((q,i)=>o.push({n:g.length>1?`${i+1}월.jpg`:n,b:q}))}else if(/\.(jpe?g|png|webp|heic|heif)$/i.test(n)||/^image\//.test(b.type))o.push({n,b})}return o}
+async function odLoad(i,files){const F=[...files].map(b=>({n:b.name.normalize('NFC'),b}));if(!F.length)return'';
+ const js=F.find(f=>/\.json$/i.test(f.n)||f.b.type==='application/json');
+ if(js){const R=parseWork(await js.b.text());if(!R)return`‘${js.n}’은 연력 작업 파일이 아니에요. ‘작업 내보내기’로 받은 파일을 골라 주세요.`;const q={...DEF(),...R.n};if(q.ml==='p4')q.ml='op4';let lost=0;
+  const ok=k=>M[k]&&!M[k].my||q.my[k];q.pick=Array.isArray(q.pick)&&q.pick.length===12?q.pick.map((k,j)=>ok(k)?k:SETS.season[1][j]):DEF().pick;q.stk=q.stk.filter(o=>o&&(o.k==='text'||o.k==='photo'||ok(o.k)||BIT[o.k]));
+  for(const id of idsOf(q))if(!PH.has(id))try{const w=await workPhoto((R.o.photos||{})[id]);if(w)PH.set(id,w[1]);else{const b=await tx('readonly',t=>t.get(id));if(b)PH.set(id,await toImg(b));else lost++}}catch(e){lost++}
+  const was=OD.f[i];OD.f[i]={n:js.n,s:q,lost};try{renderAs(odWork(i),OD.m,200,0)}catch(e){OD.f[i]=was;return`‘${js.n}’ 파일이 망가져서 열지 못했어요.`}return''}
+ let L;try{L=await odExpand(F)}catch(e){return typeof e==='string'?e:'압축 파일을 열지 못했어요. 이미지로 넣어 주세요.'}
+ const need=i?12:1;if(L.length!==need)return !L.length?'넣을 수 있는 파일이 아니에요. 작업 파일, 이미지, 압축 파일, PDF를 골라 주세요.':i?`${ODN[i]}에는 12달이 모두 필요해요. 지금 고른 파일은 ${L.length}장이에요. 12장을 한꺼번에 고르거나 압축 파일을 넣어 주세요.`:`표지는 한 장만 넣을 수 있어요. 지금 고른 파일은 ${L.length}장이에요.`;
+ const mo=L.map(q=>{const a=[...q.n.matchAll(/(\d{1,2})\s*월/g)].pop();return a?+a[1]:0});if(i&&new Set(mo).size===12&&mo.every(m=>m>0&&m<13))L=L.map((q,k)=>[mo[k],q]).sort((p,q)=>p[0]-q[0]).map(q=>q[1]);else L.sort((p,q)=>p.n.localeCompare(q.n,'ko',{numeric:true}));
+ let off=0,low=0;for(const q of L){let im;try{im=await toImg(q.b)}catch(e){return`‘${q.n}’ 이미지를 열지 못했어요. JPG나 PNG로 넣어 주세요.`}OD.size&&(off+=odOff(im)?1:0,low=Math.max(low,im.naturalWidth<dims({size:OD.size}).w*150/25.4?1:0));freeImg(im)}
+ OD.f[i]={n:F.length>1?F.length+'개 파일':F[0].n,imgs:L.map(q=>q.b),low};return''}
+async function odShow(){const g=++OD.gen;OD.pdf=null;$('#odo').textContent='25쪽 PDF 만들기';$('#odg').hidden=true;
+ $('#ods').innerHTML=OPS.map(k=>`<button type="button" data-os="${k}" aria-pressed="${k===OD.size}">${SIZE[k][0]}<small>${SIZE[k][1]}</small></button>`).join('');$('#odm').innerHTML=[...Array(12)].map((_,i)=>`<button type="button" data-om="${i+1}" aria-pressed="${OD.m===i+1}" aria-label="${i+1}월 보기">${i+1}</button>`).join('');
+ const w=document.querySelector('#od .opp');if(!w.children.length)w.innerHTML=ODN.map((n,i)=>`<figure data-oi="${i}"><canvas></canvas><figcaption>${n}</figcaption><small></small><button type="button" data-op="${i}">파일 넣기</button></figure>`).join('');
+ $('#odb').hidden=!!OD.f[2]||!!(OD.f[1]&&OD.f[1].imgs);document.querySelectorAll('#odb [data-bk]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bk===(s.bk||'grid')));
+ const W=[],ys=[0,1,2].map(i=>OD.f[i]&&OD.f[i].imgs?0:odWork(i).y).filter(Boolean);if(new Set(ys).size>1)W.push('칸마다 연도가 달라요. 같은 해인지 확인해 주세요.');
+ for(let i=0;i<3;i++){const f=OD.f[i],e=w.children[i],c=e.querySelector('canvas');e.querySelector('figcaption').textContent=i?`${OD.m}월 ${ODN[i]}`:'표지';e.querySelector('small').textContent=f?f.n:i===2&&OD.f[1]?'앞면 파일로':'지금 작업';e.querySelector('small').title=f?f.n:'';e.querySelector('button').textContent=f?'파일 빼기':'파일 넣기';
+  if(f&&f.lost)W.push(`${ODN[i]} 파일에 사진 ${f.lost}장이 빠져 있어요.`);if(f&&f.low)W.push(`${ODN[i]} 이미지가 작아서 흐리게 인쇄될 수 있어요.`);if(f&&f.imgs){const im=await toImg(f.imgs[i?OD.m-1:0]);if(g!==OD.gen)return;if(odOff(im))W.push(`${ODN[i]} 이미지가 고른 크기와 비율이 달라 둘레에 여백이 생겨요. 작업 파일로 넣으면 크기에 맞춰져요.`);freeImg(im)}
+  const r=await odCanvas(i,OD.m,360,0);if(g!==OD.gen)return;c.width=r.width;c.height=r.height;c.getContext('2d').drawImage(r,0,0)}
+ $('#odw').textContent=W.join(' ')}
+async function odOpen(){if($('#sv').open){gen++;$('#sv').close()}if(!OD.size||isOP(s))OD.size=isOP(s)?s.size:dims(s).w>=dims(s).h?'opw':'opv';OD.m=s.m;$('#odn').value=fnm;$('#odn').placeholder=s.y+'년 달력';$('#od').showModal();$('#od').scrollTop=0;odSay('');await loadPh();odShow()}
+async function odPut(i,files){odSay('파일을 읽는 중이에요…');let e;try{e=await odLoad(i,files)}catch(x){e='파일을 읽지 못했어요. 다시 골라 주세요.'}odSay(e||'');await odShow()}
+async function odMake(){if(OD.pdf){const v=await out(`${ownN()||s.y+'년 달력'} 오프린트미 25쪽.pdf`,OD.pdf);odSay(v===1?'저장했어요. 오프린트미에서 ‘내 디자인 업로드’로 올려 주세요.':v===-1?'저장이 취소됐어요. 다시 누르면 받을 수 있어요.':'이 화면에서는 이 파일을 받을 수 없어요. Claude 앱이나 claude.ai에서 열어 주세요.');return}
+ const g=++OD.gen,B=[...document.querySelectorAll('#od button:not(#odx)')],lock=v=>{OD.busy=v;B.forEach(b=>b.disabled=v)};lock(true);$('#odg').hidden=false;let n=0,R=[],emp=0;const d=dims({size:OD.size}),k=72/25.4,one=async(i,m,t)=>{odSay(`${t} 만드는 중이에요… (${n+1}/25)`);$('#odg').value=n++;await wait();if(g!==OD.gen)throw 0;OD.emp=0;const c=await odCanvas(i,m,0,1);if(OD.emp)emp++;const p={w:d.w*k,h:d.h*k,pw:c.width,ph:c.height,j:new Uint8Array(await(await blobOf(c,'image/jpeg',.94)).arrayBuffer())};c.width=0;return p};
+ try{R.push(await one(0,OD.m,'표지를'));for(let m=1;m<=12;m++){const f=await one(1,m,m+'월 앞면을');R.push(f);if(sameBack()){n++;R.push(f)}else R.push(await one(2,m,m+'월 뒷면을'))}OD.pdf=await pdf(R);$('#odo').textContent='25쪽 PDF 받기';odSay((emp?`사진을 넣지 않은 빈 칸이 ${emp}쪽에 있어요. 그대로 인쇄되니 확인해 주세요. `:'')+'25쪽이 준비됐어요. ‘25쪽 PDF 받기’를 눌러 주세요.')}catch(x){if(g===OD.gen)odSay('PDF를 만들지 못했어요. 다시 눌러 주세요.')}
+ lock(false);$('#odg').hidden=true}
+$('#panel').addEventListener('input',e=>{if(e.target.id==='r-osize')$('#osv').textContent=oszT()});
+let odi=0;document.addEventListener('click',e=>{if(e.target.closest('[data-od]'))odOpen()});
+$('#odx').onclick=()=>{OD.gen++;$('#od').close()};$('#od').addEventListener('close',()=>{OD.gen++;draw()});$('#odo').onclick=odMake;$('#odn').oninput=e=>{fnm=e.target.value;try{localStorage.setItem('yeonlyeok-name',fnm)}catch(x){}};
+$('#od').addEventListener('click',e=>{if(OD.busy)return;const b=e.target.closest('button'),c=e.target.closest('figure canvas');if(c&&!OD.f[+c.parentNode.dataset.oi]){odi=+c.parentNode.dataset.oi;$('#odf').value='';$('#odf').click();return}if(!b)return;const q=b.dataset;
+ if(q.os){OD.size=q.os;odSay('');odShow()}else if(q.om){OD.m=+q.om;odShow()}else if(q.bk){s.bk=q.bk;after();odShow()}else if('op'in q){odi=+q.op;if(OD.f[odi]){OD.f[odi]=null;odSay('');odShow()}else{$('#odf').value='';$('#odf').click()}}});
+$('#odf').onchange=()=>odPut(odi,$('#odf').files);
+for(const t of['dragover','dragleave','drop'])$('#od').addEventListener(t,e=>{e.preventDefault();const f=e.target.closest&&e.target.closest('figure[data-oi]');document.querySelectorAll('#od .over').forEach(q=>q.classList.remove('over'));if(!f||OD.busy)return;if(t==='dragover')f.classList.add('over');if(t==='drop'&&e.dataTransfer.files.length)odPut(+f.dataset.oi,e.dataTransfer.files)});
 // ---------- 작업 내보내기·불러오기 ----------
 const wsay=t=>{const e=$('#wmsg');if(e)e.textContent=t};
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
@@ -379,14 +429,16 @@ async function workFile(){await loadPh();const photos={};for(const i of phIds())
 const clean=v=>typeof v==='string'?(/url\s*\(/i.test(v)?'':v.replace(/[<>"`]/g,c=>({'<':'‹','>':'›','"':'”','`':'’'})[c])):Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([k])=>!/^__proto__$|[<>"`]/.test(k)).map(([k,q])=>[k,clean(q)])):v;
 const sameKind=(a,b)=>Array.isArray(a)===Array.isArray(b)&&(typeof a===typeof b||typeof a!=='object'&&typeof b!=='object');
 const okKit=k=>k&&/^r\w+$/.test(k.id)&&LOOK[k.l]&&BG[k.bg]&&NPH[k.lay]&&Array.isArray(k.p)&&k.p.length===12&&k.p.every(q=>M[q]&&!M[q].my)&&typeof k.n==='string'&&typeof k.sd==='number';
-async function openWork(f){let o;try{o=JSON.parse(await f.text())}catch(e){return'이 파일은 연력 작업 파일이 아니에요. ‘작업 내보내기’로 받은 파일을 골라 주세요.'}
- if(!o||o.app!=='yeonlyeok'||!o.s||typeof o.s!=='object')return'이 파일은 연력 작업 파일이 아니에요. ‘작업 내보내기’로 받은 파일을 골라 주세요.';
+// 작업 파일 글자 → 아는 항목만 담은 설정
+function parseWork(t){let o;try{o=JSON.parse(t)}catch(e){return null}if(!o||o.app!=='yeonlyeok'||!o.s||typeof o.s!=='object')return null;
  const D=DEF(),q=clean(o.s),n={};for(const k in q)if(k==='kit'||k==='bf'||k in D&&q[k]!==null&&sameKind(D[k],q[k]))n[k]=q[k];
- if(n.my)n.my=Object.fromEntries(Object.entries(n.my).filter(([k])=>/^my\w+$/.test(k)));
+ if(n.my)n.my=Object.fromEntries(Object.entries(n.my).filter(([k])=>/^my\w+$/.test(k)));return{o,n}}
+const workPhoto=async d=>{const m=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(d||'');if(!m)return null;const b=new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:'image/'+m[1]});return[b,await toImg(b)]};
+async function openWork(f){const R=parseWork(await f.text());if(!R)return'이 파일은 연력 작업 파일이 아니에요. ‘작업 내보내기’로 받은 파일을 골라 주세요.';const{o,n}=R;
  const old=JSON.stringify(s),oldRk=rk,got=[];let lost=0;
  try{load(n);const h=hits,l=slots;render(s,s.m,260,0);hits=h;slots=l;
-  for(const i of phIds()){if(PH.has(i))continue;const d=(o.photos||{})[i],m=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(d||'');if(!m){if(!await tx('readonly',t=>t.get(i)))lost++;continue}
-   try{const b=new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:'image/'+m[1]});PH.set(i,await toImg(b));got.push([i,b])}catch(e){lost++}}
+  for(const i of phIds()){if(PH.has(i))continue;const d=(o.photos||{})[i];if(!d){if(!await tx('readonly',t=>t.get(i)))lost++;continue}
+   try{const w=await workPhoto(d);if(!w){lost++;continue}const b=w[0];PH.set(i,w[1]);got.push([i,b])}catch(e){lost++}}
   const K=Array.isArray(o.sets)?clean(o.sets).filter(okKit):[],H=new Set(rk.map(k=>k.id));rk=[...K.filter(k=>!H.has(k.id)),...rk];for(const y of[true,false]){const x=new Set(rk.filter(k=>kitYear(k)===y).slice(24));rk=rk.filter(k=>!x.has(k))}
   if(s.kit&&!kitOf(String(s.kit)))s.kit='';tab='kit';ky=s.mode==='year'?1:0;sel=-1;og=null;lg='';sg='';
   draw();panel()
