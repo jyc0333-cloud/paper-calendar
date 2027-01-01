@@ -24,7 +24,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}[hidden]{
 #bar .ic{width:44px;padding:0;display:grid;place-items:center}#bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #bar h1{font:400 18px/1.1 Jua,sans-serif;margin:0 auto 0 0;color:#153a55;white-space:nowrap;overflow:hidden}#bar #save{background:var(--red);color:#fff}
 #paper{position:relative;box-shadow:0 2px 3px #14405f33,0 10px 26px #14405f40;touch-action:none;cursor:pointer}#paper canvas{position:absolute;inset:0;width:100%;height:100%}
-#sbox{position:absolute;border:2px dashed var(--red)}#sbox button{position:absolute;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;border:3px solid #fff;display:grid;place-items:center;padding:0;touch-action:none}#sbox svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round}#sdel{left:-19px;top:-19px}#ssize{right:-19px;bottom:-19px}
+#sbox{position:absolute;border:2px dashed var(--red)}#sbox button{position:absolute;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;border:3px solid #fff;display:grid;place-items:center;padding:0;touch-action:none}#sbox svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round}#sbox [hidden]{display:none}#sbox{pointer-events:none}#sbox button{pointer-events:auto}#sdel{left:-19px;top:-19px}#ssize{right:-19px;bottom:-19px}
 .mv{position:absolute;top:50%;width:44px;height:44px;margin-top:0;border-radius:50%;background:#ffffffd9;font-size:24px;line-height:1;padding:0 0 5px}#mprev{left:8px}#mnext{right:8px}
 </style>
 <section id="stage" aria-label="미리보기">
@@ -82,6 +82,6 @@ dialog{border:0;border-radius:20px;padding:18px;width:min(460px,calc(100vw - 24p
 <div class="opts foot" style="--n:3"><button type="button" id="cutx">닫기</button><button type="button" id="cutundo">되돌리기</button><button type="button" id="cutok" class="hot">달력에 붙이기</button></div></dialog>
 <dialog id="sv" aria-labelledby="svh"><h2 id="svh">파일로 저장하기</h2><p id="svinfo"></p><div class="opts" style="--n:3"><button type="button" class="hot" data-dl="png">PNG 이미지</button><button type="button" class="hot" data-dl="jpg">JPG 이미지</button><button type="button" class="hot" data-dl="pdf">인쇄용 PDF</button></div><div class="opts" style="--n:1"><button type="button" id="all12" data-dl="all">12달 모두 PDF 한 개로</button></div><p id="msg" role="status"></p><img id="im" alt="완성된 달력" hidden><h3>작업 파일</h3><p>설정과 사진, 직접 오린 그림, 랜덤 세트까지 파일 하나에 담아요. 다른 기기나 친구 화면에서 불러오면 그대로 이어서 만들 수 있어요.</p><div class="opts" style="--n:2"><button type="button" id="wout">작업 내보내기</button><button type="button" id="win">작업 불러오기</button></div><p id="wmsg" role="status"></p><input type="file" id="wfile" hidden><div class="opts" style="--n:2"><button type="button" id="reset">처음 디자인으로</button><button type="button" id="svx">닫기</button></div></dialog>
 <input type="file" id="file" accept="image/*" hidden><div id="note" role="status" hidden></div>
-<script src="motifs.js?v=0101f"></script><script src="draw.js?v=0101f"></script><script src="kits.js?v=0101f"></script>
-<script src="app.js?v=0101f"></script>
+<script src="motifs.js?v=0101h"></script><script src="draw.js?v=0101h"></script><script src="kits.js?v=0101h"></script>
+<script src="app.js?v=0101h"></script>
 </body></html>
