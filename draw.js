@@ -409,6 +409,7 @@ function render(s,m,maxW,full){slots=[];dpos=[];TBX=null;CPG=s.mode==='year'?'y'
 
 // ---------- 상태 기본값 ----------
 const LOOK={ // 한 번에 바꾸는 느낌
+ bakery:['동네 빵집','bread',{texAll:'paper',num:'circle',ts:'cut',dn:0,dk:'star',orn:[],face:1,nat:1,hand:1,dense:1,pal:'bake',mix:'shop',nc:'semi',nf:'jua',lf:'jua',bg:'cream',ink:'#3b2a22',tilt:1.4,osize:1.05}],
  collage:['색종이 콜라주','season',{texAll:'paper',pal:'bold',mix:'all',num:'circle',nc:'white',nf:'sans',lf:'round',bg:'white',ts:'cut',dn:1,dk:'mix',face:0,ink:'#241f22',tilt:1}],
  shop:['땡땡이 문방구','paper',{texAll:'paper',num:'circle',ts:'cut',dn:0,dk:'star',orn:[],face:1,nat:1,hand:1,dense:1,pal:'shop',mix:'shop',nc:'semi',nf:'sans',lf:'round',bg:'snow',ink:'#1d1a1b',tilt:1.6,osize:1.06}],
  lilac:['라일락 도화지','paper2',{texAll:'paper',num:'circle',ts:'cut',dn:0,dk:'star',orn:[],face:1,nat:1,hand:1,dense:1,pal:'shop',mix:'shop',nc:'semi',nf:'sans',lf:'round',bg:'lila',ink:'#1d1a1b',tilt:1.6,osize:1.04}],

@@ -18,10 +18,13 @@ const TH={
  vil:['지붕 마을',['hv1','hv2','hschoo','hv4','hv5','hv6','hv7','hv8','kgiwa','whaunt','hv11','hv12']],
  picnic:['사계절 소풍',['syeon','hmug','qspr','qbloss','qmat','qgim','hmelon','qjuice','qballn','qbask','hleaf2','htree']],
  grad:['졸업·입학',['jalbum','jcap','jname','junif','jbouq','jcase','hplan','jshoe','hpack','jmedal','hpenc','jballo']],
+ bread:['빵집',SETS.bread[1]],
+ breadp:['빵 친구들',SETS.breadp[1]],
  xmas:['크리스마스',['xflake','hsnow','xcane','xwreath','hbell','xhat','xball','xdeer','xsock','xginger','xsanta','htree']]
 };
 // 컨셉마다 1월~12월 배경
 const BGS={
+ bake:['snowy','heartb','stripe','petal','cream','gging','mint','wave','plaid','maple','kraft','xpine'],
  bright:['snowy','heartb','sprout','petal','gging','rainy','wave','sunny','plaid','maple','kraft','xpine'],
  pastel:['snowy','pink','sprout','petal','butter','lilac','cloudb','mint','cream','plaid','milk','grayb'],
  sweet:['snowy','heartb','rging','petal','confb','stripe','mint','cloudb','butter','hallob','plaid','xpine'],
@@ -35,8 +38,8 @@ const BGS={
  felt:['grayb','pink','sprout','petal','mint','rainy','sky','wave','plaid','maple','kraft','xgreen'],
  xmas:['snowy','hred','grayb','rging','navy','xpine','snow','starry','xgreen','hred','rging','xpine']};
 // 컨셉마다 돌려 쓰는 사진 틀
-const FRP={bright:['tape','scal','stamp','pola','clip','corner'],pastel:['scal','round','stamp','pola','tape'],sweet:['scal','pola','clip','stamp','tape'],night:['pola','stamp','scal','film','corner'],cafe:['corner','pola','stamp','clip','rect'],retro:['stamp','film','corner','pola','clip'],mono:['film','pola','corner','stamp'],school:['clip','tape','corner','stamp','pola'],grad:['corner','pola','stamp','clip','film'],trip:['stamp','tape','film','pola','clip'],felt:['scal','rect','stamp','round','clip'],xmas:['scal','stamp','pola','corner','clip']};
-const MOODOF={cotton:'pastel',mong:'pastel',vil:'pastel',snackp:'sweet',nightp:'night',mocha:'cafe',retrop:'retro',monop:'mono',school:'school',grad:'grad',sea:'trip',feltp:'felt',xmas:'xmas'};
+const FRP={bake:['scal','stamp','corner','pola','clip'],bright:['tape','scal','stamp','pola','clip','corner'],pastel:['scal','round','stamp','pola','tape'],sweet:['scal','pola','clip','stamp','tape'],night:['pola','stamp','scal','film','corner'],cafe:['corner','pola','stamp','clip','rect'],retro:['stamp','film','corner','pola','clip'],mono:['film','pola','corner','stamp'],school:['clip','tape','corner','stamp','pola'],grad:['corner','pola','stamp','clip','film'],trip:['stamp','tape','film','pola','clip'],felt:['scal','rect','stamp','round','clip'],xmas:['scal','stamp','pola','corner','clip']};
+const MOODOF={bakery:'bake',cotton:'pastel',mong:'pastel',vil:'pastel',snackp:'sweet',nightp:'night',mocha:'cafe',retrop:'retro',monop:'mono',school:'school',grad:'grad',sea:'trip',feltp:'felt',xmas:'xmas'};
 const TMOOD={snack:'sweet',party:'sweet',trip:'trip',classr:'school',cafe:'cafe'};
 const moodOf=k=>MOODOF[k.l]||TMOOD[(k.t||'').split(',')[0]]||'bright';
 // [이름, 그림, 느낌, 배경, 배치, 방향, 사진 틀]
@@ -80,13 +83,19 @@ const KITS=[
  ['지붕 마을 한 장','vil','vil','snow','p1','p','rect'],
  ['소풍 한 장','picnic','picnic','gging','p2','l','pola'],
  ['졸업 한 장','grad','grad','navy','p3','l','pola'],
- ['크리스마스 한 장','xmas','xmas','xgreen','p2','p','pola']
+ ['크리스마스 한 장','xmas','xmas','xgreen','p2','p','pola'],
+ ['동네 빵집','bread','bakery','cream','y3','p','rect'],
+ ['빵 친구들','breadp','bakery','butter','y2','l','pola'],
+ ['솜사탕 빵집','bread','cotton','snow','y2','p','round'],
+ ['동네 빵집 한 장','bread','bakery','cream','p2','l','rect'],
+ ['빵 친구들 한 장','breadp','bakery','butter','p2','p','pola'],
+ ['솜사탕 빵 친구들 한 장','breadp','cotton','snow','p1','l','round']
 ].map(([n,t,l,bg,lay,ori,fr],i)=>({n,t,l,bg,lay,ori,fr,p:TH[t][1],sd:i+3}));
 const NPH={y2:2,y3:3,photo:1,p1:1,p2:2,p3:3};
 const kitYear=k=>!/^p\d/.test(k.lay);
 // 어울리는 느낌과 배경끼리만 섞는다
-const MOOD=[['shop',['snow','butter','lila','sky','mint','pinkd','cream','sea']],['marker',['snow','grid','milk','butter','sky']],['garden',['mint','lilac','butter','pink']],['cotton',['snow','milk']],['mocha',['snow','milk']],['retrop',['kraft','hanji']],['feltp',['grayb','mint','lilac']],['nightp',['black','night','navy']],['grad',['navy','xgreen']],['snackp',['rging','gging']],['crayp',['snow','cream']],['monop',['snow','grayb']]];
-const MIXT=[['year','zoo'],['snack','party'],['flower','zoo'],['cafe','fruit'],['trip','retro'],['winter','night'],['bunsik','snack'],['classr','retro'],['fruit','flower'],['cafe','retro'],['zoo','snack'],['trip','picnic'],['flower','picnic'],['year','fruit'],['night','zoo'],['classr','bunsik'],['party','zoo'],['year','cafe'],['picnic','bunsik'],['grad','classr']];
+const MOOD=[['bakery',['cream','butter','kraft','milk']],['shop',['snow','butter','lila','sky','mint','pinkd','cream','sea']],['marker',['snow','grid','milk','butter','sky']],['garden',['mint','lilac','butter','pink']],['cotton',['snow','milk']],['mocha',['snow','milk']],['retrop',['kraft','hanji']],['feltp',['grayb','mint','lilac']],['nightp',['black','night','navy']],['grad',['navy','xgreen']],['snackp',['rging','gging']],['crayp',['snow','cream']],['monop',['snow','grayb']]];
+const MIXT=[['bread','cafe'],['breadp','zoo'],['bread','fruit'],['year','zoo'],['snack','party'],['flower','zoo'],['cafe','fruit'],['trip','retro'],['winter','night'],['bunsik','snack'],['classr','retro'],['fruit','flower'],['cafe','retro'],['zoo','snack'],['trip','picnic'],['flower','picnic'],['year','fruit'],['night','zoo'],['classr','bunsik'],['party','zoo'],['year','cafe'],['picnic','bunsik'],['grad','classr']];
 const KNAME={snow:'하얀',butter:'버터색',lila:'라일락',sky:'하늘색',mint:'민트',pinkd:'분홍',cream:'크림색',sea:'바다색',grid:'모눈종이',milk:'우유빛',lilac:'연보라',pink:'연분홍',kraft:'크라프트',hanji:'한지',grayb:'블루그레이',black:'까만',night:'밤하늘',navy:'남색',xgreen:'진초록',rging:'빨간 체크',gging:'연두 체크'};
 const mixUp=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 // 달마다 두 주제(가끔 사계절) 가운데 그 달 그림을 골라 계절이 어긋나지 않게 한다
