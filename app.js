@@ -38,7 +38,10 @@ let chk=null;const pix=()=>{const d=base.getContext('2d').getImageData(0,0,base.
 let drag=null,TB=null,DP=[],tsel=0,stw='auto',stc=false,sday=0;const base=$('#base'),top_=$('#top'),paper=$('#paper');let raf=0,css0=[0,0];
 const tkey=()=>s.mode==='year'?'y':'m';
 const pg=()=>s.mode==='year'?'y':s.m;
-function fit(){const st=$('#stage'),d=dims(s),cs=getComputedStyle(st),W=st.clientWidth-parseFloat(cs.paddingLeft)*2,H=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),k=Math.min(W/d.w,H/d.h);css0=[d.w*k,d.h*k];paper.style.width=css0[0]+'px';paper.style.height=css0[1]+'px'}
+function fit(){const st=$('#stage'),d=dims(s),cs=getComputedStyle(st),W=st.clientWidth-parseFloat(cs.paddingLeft)*2,H=st.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),M=[$('#mprev'),$('#mnext')];let k=Math.min(W/d.w,H/d.h);
+ // 달 넘김 버튼이 달력을 덮으면 달력 아래로 내린다
+ const lap=s.mode==='month'&&(st.clientWidth-d.w*k)/2<56;if(lap)k=Math.min(W/d.w,(H-50)/d.h);css0=[d.w*k,d.h*k];paper.style.width=css0[0]+'px';paper.style.height=css0[1]+'px';paper.style.marginBottom=lap?'50px':'';const r=paper.getBoundingClientRect(),q=st.getBoundingClientRect();
+ M.forEach((b,i)=>{b.style.top=lap?r.bottom-q.top+6+'px':'';b.style.left=lap?`calc(50% ${i?'+ 8px':'- 52px'})`:'';b.style.right=lap?'auto':''})}
 function draw(){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{fit();const k=Math.min(3,Math.max(2,devicePixelRatio||1)),c=render(s,s.m,Math.min(1500,css0[0]*k));base.width=c.width;base.height=c.height;base.getContext('2d').drawImage(c,0,0);TB=TBX&&[TBX[0]/base.width,TBX[1]/base.height,TBX[2]/base.width,TBX[3]/base.height];DP=dpos.map(q=>[q[0],q[1],q[2]/base.width,q[3]/base.height,q[4]/Math.min(base.width,base.height)]);if(!drag)for(const o of s.stk)if(o.at&&o.pg===pg())[o.x,o.y]=atPos(o,base.width,base.height);c.width=0;overlay();if(chk){const k=chk;chk=null;if(k.s!==JSON.stringify(s)&&(k.pic&&k.own||k.h===pix())&&$('#note').hidden)note(k.pic?'이 배치에는 그림이 없어서 달라지는 게 없어요. ‘배치·사진’에서 그림이 있는 배치를 골라 주세요.':'지금 화면에서는 달라지는 게 없는 설정이에요.')}$('#where').textContent=s.mode==='year'?s.y+'년 연력':s.y+'년 '+s.m+'월';$('#mprev').hidden=$('#mnext').hidden=s.mode==='year'})}
 const R0=o=>{const u=Math.min(...css0);if(o.k==='text'){const w=[...o.t].length*o.z*u*.55+o.z*u*.3;return[w,o.z*u*.72]}if(o.k==='photo'){const im=PH.get(o.i),q=o.fr==='circle'||o.fr==='heart'||!im?1:im.naturalHeight/im.naturalWidth;return[o.z*u*1.06,o.z*u*(q+.06)]}return[o.z*u*(o.k==='tape'?2.1:1.25),o.z*u*(o.k==='tape'?.6:1.25)]};
 function overlay(){top_.width=base.width;top_.height=base.height;const x=top_.getContext('2d');stickers(x,top_.width,top_.height,s,pg());const k=top_.width/css0[0],o=s.stk[sel];const b=$('#sbox');
@@ -198,15 +201,15 @@ $('#panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(id==='sst'||id==='sf'){snap();o[id==='sst'?'st':'f']=v;overlay();after();return}
   if(id==='sfr'){snap();o.fr=v;overlay();after();return}
   if(id==='mix'){snap();s.mix=v;recolorAll();after();return}
-  if(id==='set'){snap();s.set=v;if(v!=='any')s.pick=s.pick.map((k,i)=>s.lock[i+1]?k:SETS[v][1][i]);after();if(v==='any'){undo.pop();shuffle('shape')}return}
-  if(id==='yl'&&s.bf){snap();s.bf=0;s.pr='auto';undo.pop()}if((id==='ml'||id==='yl')&&s.au){snap();s.au=0;undo.pop()}if((id==='ml'||id==='yl')&&!['phone','sq'].includes(s.size)){const N=k=>/^[py]\d/.test(k);sel=-1;set({[id]:v,ori:N(v)?'l':N(s[id])?'p':s.ori});return}
+  if(id==='set'){snap();s.set=v;if(v!=='any')s.pick=s.pick.map((k,i)=>s.lock[i+1]?k:SETS[v][1][i]);after();if(v==='any'){const z=undo[undo.length-1];shuffle('shape');undo.pop();undo[undo.length-1]=z}return}
+  const lx=id==='ml'||id==='yl'?{au:0,...(id==='yl'&&s.bf?{bf:0,pr:'auto'}:{})}:{};if((id==='ml'||id==='yl')&&!['phone','sq'].includes(s.size)){const N=k=>/^[py]\d/.test(k);sel=-1;set({...lx,[id]:v,ori:N(v)?'l':N(s[id])?'p':s.ori});return}
   if(id==='fr'){if(s.mode==='month'&&sc==='one'){snap();s.mfr[m]=v;after()}else set({fr:v,mfr:{},frm:[]});return}
   if(id==='mode')sel=-1;
   if(id==='dk'){set({dk:v,dn:s.dn||1});return}
   if(id==='lang'&&s.mode==='month'){set({mlang:v});return}
   if(id==='lf'){set({lf:v,tf:''});return}
   if(id==='nc'){set({nc:v,ntc:'',num:s.num==='none'?'circle':s.num});return}
-  set({[id]:v});return}
+  set({...lx,[id]:v});return}
  if(d.kit)return useKit(d.kit);if('fill'in d)return pick({t:'fill'});if('save'in d)return $('#save').click();
  if(d.ky){ky=+d.ky;ms=0;if((s.mode==='year')!==!!ky){useKit('k'+twin(s.kit||'',ky))}else panel();return}if('rk'in d){const N=moreKits(6);useKit(N[0].id);const h=$('#panel').querySelector('h3');h&&h.scrollIntoView({block:'nearest'});note('새 세트 6개를 뽑았어요.');return}
  if(d.look){const L=LOOK[d.look];snap();Object.assign(s,{hand:0,dense:0,tone:'orig',ostar:0,halo:1,lin:0,lpen:0,tf:'',nsize:1,lang:'num',wdY:0,lbm:0,nat:0,osize:1,orn:['strawberry','daisy']},L[2],{tp:{},mlang:'',mpen:0,mstar:0,mbg:{},mfr:{},frm:[],look:d.look,set:L[1],nm:{},ntc:'',nhc:''});s.tex={};s.pick=s.pick.map((k,i)=>s.lock[i+1]?k:SETS[L[1]][1][i]);if(d.look==='collage'){const D=DEF();for(let i=1;i<=12;i++)if(!s.lock[i]){s.col[i]=D.col[i];s.pat[i]=D.pat[i]}}else if(L[2].nat){for(let i=1;i<=12;i++)if(!s.lock[i]){s.col[i]='';s.pat[i]=MIX[L[2].mix][1][i%MIX[L[2].mix][1].length]}}else recolorAll();after();return}
@@ -315,18 +318,35 @@ async function pdf(pages){ // JPEG 이미지를 담은 최소 PDF
  const x=n,N=3+pages.length*3;add(`xref\n0 ${N}\n0000000000 65535 f \n${off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${N}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
 const page=async(q,m)=>{const c=render(q,m,0,1),d=dims(q),k=d.px?.24:72/25.4,j=new Uint8Array(await(await blobOf(c,'image/jpeg',.93)).arrayBuffer()),o={w:d.w*k,h:d.h*k,pw:c.width,ph:c.height,j};c.width=0;return o};
 let dl=null,url='',rdy={},gen=0;const say=t=>$('#msg').textContent=t,wait=()=>new Promise(r=>setTimeout(r,40));
-const fname=()=>s.mode==='year'?`${s.y} 연력`:`${s.y}년 ${s.m}월 달력`;
-const btns=on=>document.querySelectorAll('#sv [data-dl]').forEach(b=>b.disabled=!on);
-// 창을 열 때 파일을 미리 만들어 두고, 버튼을 누르면 바로 내려받는다
-$('#save').onclick=async()=>{$('#sv').showModal();$('#sv').scrollTop=0;const g=++gen,d=dims(s);rdy={};$('#svinfo').textContent=`${fname()} · ${SIZE[s.size][0]} ${d.w}×${d.h}${d.px?'px':'mm'}`;$('#all12').hidden=s.mode==='year';$('#all12').textContent='12달 모두 PDF 한 개로';$('#im').hidden=true;btns(false);say('파일을 만드는 중이에요…');await wait();
- try{await loadPh();const c=render(s,s.m,0,1),w=c.width,h=c.height,j=await blobOf(c,'image/jpeg',.94);const p=await blobOf(c,'image/png');c.width=0;const k=d.px?.24:72/25.4,f=await pdf([{w:d.w*k,h:d.h*k,pw:w,ph:h,j:new Uint8Array(await j.arrayBuffer())}]);if(g!==gen)return;rdy={png:p,jpg:j,pdf:f};if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(j);$('#im').src=url;$('#im').hidden=false;btns(true);say('받을 파일 종류를 눌러 주세요.')}catch(e){if(g===gen){btns(true);say('파일을 만들지 못했어요. 창을 닫고 다시 열어 주세요.')}}};
-$('#svx').onclick=()=>{gen++;$('#sv').close()};
+const fname=()=>s.mode==='year'?`${s.y} 연력`:`${s.y}년 ${s.m}월 달력`,mm=m=>String(m).padStart(2,'0');
+// 파일 여러 개를 압축 없이 묶는다
+const CRC=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=c&1?c>>>1^0xedb88320:c>>>1;t[i]=c}return u=>{let c=-1;for(let i=0;i<u.length;i++)c=t[(c^u[i])&255]^c>>>8;return(c^-1)>>>0}})();
+async function zip(files){const E=new TextEncoder(),out=[],dir=[];let off=0;const d=new Date(),tm=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,dt=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate();
+ for(const[name,blob]of files){const n=E.encode(name),u=new Uint8Array(await blob.arrayBuffer()),c=CRC(u),h=(cen)=>{const b=new Uint8Array((cen?46:30)+n.length),v=new DataView(b.buffer);let p=0;const w2=x=>{v.setUint16(p,x,true);p+=2},w4=x=>{v.setUint32(p,x,true);p+=4};w4(cen?0x02014b50:0x04034b50);if(cen)w2(20);w2(20);w2(0x800);w2(0);w2(tm);w2(dt);w4(c);w4(u.length);w4(u.length);w2(n.length);w2(0);if(cen){w2(0);w2(0);w2(0);w4(0);w4(off)}b.set(n,p);return b};
+  dir.push(h(1));const l=h(0);out.push(l,blob);off+=l.length+u.length}
+ const cs=dir.reduce((q,b)=>q+b.length,0),e=new Uint8Array(22),v=new DataView(e.buffer);v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);v.setUint32(12,cs,true);v.setUint32(16,off,true);return new Blob([...out,...dir,e],{type:'application/zip'})}
+const one=()=>document.querySelectorAll('#sv [data-dl]'),all=()=>document.querySelectorAll('#sv [data-all]');
+const ALLN={jpg:'JPG 12장',png:'PNG 12장',pdf:'PDF 한 파일'};
+// 휴대폰 브라우저에서는 공유 창으로 사진 앱에 바로 넣을 수 있다
+const canShare=f=>{try{return!window.claude&&matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:f})}catch(e){return false}};
+// 창을 열면 지금 달을 먼저, 이어서 12달을 만들어 둔다. 버튼은 준비되는 대로 켜진다
+$('#save').onclick=async()=>{const yr=s.mode==='year',sv=$('#sv');sv.showModal();sv.scrollTop=0;const g=++gen,d=dims(s),q=JSON.parse(JSON.stringify(s));rdy={jl:[],pl:[]};$('#svinfo').textContent=`${yr?fname():s.y+'년 달력 12장'} · ${SIZE[s.size][0]} ${d.w}×${d.h}${d.px?'px':'mm'}`;$('#allbox').hidden=yr;$('#oneh').hidden=yr;$('#oneh').textContent=s.m+'월 한 장만 저장';$('#im').hidden=true;
+ one().forEach(b=>{b.disabled=true;b.classList.toggle('hot',yr)});all().forEach(b=>{b.disabled=true;b.textContent=ALLN[b.dataset.all]});$('#bar12').hidden=true;say('파일을 만드는 중이에요…');await wait();
+ try{await loadPh();const c=render(q,q.m,0,1),w=c.width,h=c.height,j=await blobOf(c,'image/jpeg',.94),p=await blobOf(c,'image/png');c.width=0;const k=d.px?.24:72/25.4,pg1={w:d.w*k,h:d.h*k,pw:w,ph:h};if(g!==gen)return;Object.assign(rdy,{png:p,jpg:j,pdf:await pdf([{...pg1,j:new Uint8Array(await j.arrayBuffer())}])});if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(j);$('#im').src=url;$('#im').hidden=false;one().forEach(b=>b.disabled=false);
+  if(yr){say('받을 파일 종류를 눌러 주세요.');return}
+  $('#bar12').hidden=false;for(let m=1;m<=12;m++){$('#bar12').value=m-1;say(`12달을 만드는 중이에요… (${m}/12)`);await wait();if(g!==gen)return;if(m===q.m){rdy.jl.push(j);continue}const c=render(q,m,0,1),b=await blobOf(c,'image/jpeg',.94);c.width=0;if(g!==gen)return;rdy.jl.push(b)}
+  const L=[];for(const b of rdy.jl)L.push({...pg1,j:new Uint8Array(await b.arrayBuffer())});rdy.apdf=await pdf(L);rdy.ajpg=await zip(rdy.jl.map((b,i)=>[`${q.y}년 ${mm(i+1)}월.jpg`,b]));if(g!==gen)return;$('#bar12').hidden=true;all().forEach(b=>b.disabled=false);say('12달이 모두 준비됐어요. 받을 종류를 눌러 주세요.')
+ }catch(e){if(g===gen){$('#bar12').hidden=true;one().forEach(b=>b.disabled=!rdy.jpg);say(rdy.jpg?'12달을 만들지 못했어요. 창을 닫고 다시 열어 주세요.':'파일을 만들지 못했어요. 창을 닫고 다시 열어 주세요.')}}};
+$('#svx').onclick=()=>{gen++;$('#sv').close()};$('#sv').addEventListener('cancel',()=>gen++);
 async function out(name,data){if(!window.claude){const l=document.createElement('a');l.href=URL.createObjectURL(data);l.download=name;l.click();return 1}if(!dl)dl=await Promise.race([claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),6000))]);if(!dl)return 0;try{await dl.save({filename:name,data});return 1}catch(e){return -1}}
-const done=(v,t,img)=>say(v===1?t:v===-1?'저장이 취소됐어요. 다시 누르면 받을 수 있어요.'+(img?' 아래 그림을 길게 눌러도 저장돼요.':''):img?'아래 그림을 길게 눌러 사진에 저장해 주세요.':'이 화면에서는 PDF를 받을 수 없어요. Claude 앱이나 claude.ai에서 열어 주세요.');
-$('#sv').addEventListener('click',async e=>{const b=e.target.closest('[data-dl]');if(!b)return;const k=b.dataset.dl;
- if(k!=='all'){if(!rdy[k])return;const im=k!=='pdf';done(await out(fname()+'.'+k,rdy[k]),im?'이미지를 저장했어요.':'PDF를 저장했어요. 인쇄할 때 ‘실제 크기’로 맞춰 주세요.',im);return}
- if(rdy.all){done(await out(`${s.y}년 달력 12장.pdf`,rdy.all),'12달을 PDF 한 개로 저장했어요.');return}
- btns(false);const g=gen;try{const L=[];for(let m=1;m<=12;m++){say(`${m}월 만드는 중… (${m}/12)`);await wait();if(g!==gen)return;L.push(await page(s,m))}rdy.all=await pdf(L);$('#all12').textContent='12달 PDF 받기';say('다 만들었어요. ‘12달 PDF 받기’를 눌러 주세요.')}catch(e){say('12달을 만들지 못했어요. 다시 눌러 주세요.')}if(g===gen)btns(true)});
+const done=(v,t,img)=>say(v===1?t:v===-1?'저장이 취소됐어요. 다시 누르면 받을 수 있어요.'+(img?' 아래 그림을 길게 눌러도 저장돼요.':''):img?'아래 그림을 길게 눌러 사진에 저장해 주세요.':'이 화면에서는 이 파일을 받을 수 없어요. Claude 앱이나 claude.ai에서 열어 주세요.');
+$('#sv').addEventListener('click',async e=>{const b=e.target.closest('[data-dl],[data-all]');if(!b||b.disabled)return;const k=b.dataset.dl,A=b.dataset.all;
+ if(k){if(!rdy[k])return;const im=k!=='pdf';done(await out(fname()+'.'+k,rdy[k]),im?'이미지를 저장했어요.':'PDF를 저장했어요. 인쇄할 때 ‘실제 크기’로 맞춰 주세요.',im);return}
+ const base=`${s.y}년 달력 12장`;if(A==='pdf'){done(await out(base+'.pdf',rdy.apdf),'12달을 PDF 한 개로 저장했어요. 인쇄할 때 ‘실제 크기’로 맞춰 주세요.');return}
+ if(A==='png'&&!rdy.apng){const g=gen;all().forEach(q=>q.disabled=true);$('#bar12').hidden=false;try{const q=JSON.parse(JSON.stringify(s));for(let m=1;m<=12;m++){$('#bar12').value=m-1;say(`PNG 12장을 만드는 중이에요… (${m}/12)`);await wait();if(g!==gen)return;if(m===q.m){rdy.pl.push(rdy.png);continue}const c=render(q,m,0,1);rdy.pl.push(await blobOf(c,'image/png'));c.width=0}rdy.apng=await zip(rdy.pl.map((b,i)=>[`${q.y}년 ${mm(i+1)}월.png`,b]))}catch(e){rdy.pl=[];if(g===gen)say('PNG를 만들지 못했어요. JPG 12장으로 받아 주세요.')}if(g!==gen)return;$('#bar12').hidden=true;all().forEach(q=>q.disabled=false);if(rdy.apng){b.textContent='PNG 12장 받기';say('PNG 12장이 준비됐어요. ‘PNG 12장 받기’를 눌러 주세요.')}return}
+ const L=A==='png'?rdy.pl:rdy.jl,F=L.map((q,i)=>new File([q],`${s.y}년 ${mm(i+1)}월.${A}`,{type:A==='png'?'image/png':'image/jpeg'}));
+ if(canShare(F))try{await navigator.share({files:F});say('12장을 보냈어요.');return}catch(x){if(x.name==='AbortError'){say('취소했어요. 다시 누르면 저장할 수 있어요.');return}}
+ done(await out(`${base} ${A.toUpperCase()}.zip`,A==='png'?rdy.apng:rdy.ajpg),'이미지 12장을 압축 파일 하나로 저장했어요. 파일을 누르면 12장이 풀려요.')});
 $('#reset').onclick=()=>{snap();sel=-1;const l=undo;load({});undo=l;if(!free)s=fromKit(s,KITS[0],'k0'),ky=1,ms=0;$('#sv').close();go(free?'look':'kit');after()};
 // ---------- 작업 내보내기·불러오기 ----------
 const wsay=t=>{const e=$('#wmsg');if(e)e.textContent=t};
@@ -351,7 +371,7 @@ async function openWork(f){let o;try{o=JSON.parse(await f.text())}catch(e){retur
  }catch(e){rk=oldRk;load(JSON.parse(old));draw();panel();return'파일이 망가져서 불러오지 못했어요. 지금 작업은 그대로 있어요.'}
  for(const[i,b]of got)await tx('readwrite',t=>t.put(b,i));
  undo.push(old);$('#undo').disabled=false;try{localStorage.setItem(RK,JSON.stringify(rk))}catch(e){}go('kit');after();gen++;$('#sv').close();note(lost?`불러왔어요. 사진 ${lost}장은 파일에 없어서 다시 넣어 주세요.`:'작업을 불러왔어요. 되돌리기를 누르면 이전 작업으로 돌아가요.');return''}
-if($('#wout')){$('#wout').onclick=async()=>{const b=$('#wout');b.disabled=true;wsay('작업 파일을 만드는 중이에요…');try{const r=await out(fname()+' 작업.json',await workFile());wsay(r===1?'작업 파일을 저장했어요. 이 파일을 불러오면 그대로 이어서 만들 수 있어요.':r===-1?'저장이 취소됐어요. 다시 누르면 받을 수 있어요.':'이 화면에서는 작업 파일을 받을 수 없어요. Claude 앱이나 claude.ai에서 열어 주세요.')}catch(e){wsay('작업 파일을 만들지 못했어요. 다시 눌러 주세요.')}b.disabled=false};
+if($('#wout')){$('#wout').onclick=async()=>{const b=$('#wout');b.disabled=true;wsay('작업 파일을 만드는 중이에요…');try{const r=await out(`${s.y}년 ${s.mode==='year'?'연력':'달력 12달'} 작업.json`,await workFile());wsay(r===1?(s.mode==='year'?'':'1월부터 12월까지 ')+'작업 파일을 저장했어요. 이 파일을 불러오면 그대로 이어서 만들 수 있어요.':r===-1?'저장이 취소됐어요. 다시 누르면 받을 수 있어요.':'이 화면에서는 작업 파일을 받을 수 없어요. Claude 앱이나 claude.ai에서 열어 주세요.')}catch(e){wsay('작업 파일을 만들지 못했어요. 다시 눌러 주세요.')}b.disabled=false};
  $('#win').onclick=()=>{$('#wfile').value='';$('#wfile').click()};
  $('#wfile').onchange=async()=>{const f=$('#wfile').files[0];if(!f)return;wsay('불러오는 중이에요…');wsay(await openWork(f))};
  $('#save').addEventListener('click',()=>wsay(''))}
