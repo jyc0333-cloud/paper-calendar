@@ -274,6 +274,33 @@ $('#sv').addEventListener('click',async e=>{const b=e.target.closest('[data-dl]'
  if(rdy.all){done(await out(`${s.y}년 달력 12장.pdf`,rdy.all),'12달을 PDF 한 개로 저장했어요.');return}
  btns(false);const g=gen;try{const L=[];for(let m=1;m<=12;m++){say(`${m}월 만드는 중… (${m}/12)`);await wait();if(g!==gen)return;L.push(await page(s,m))}rdy.all=await pdf(L);$('#all12').textContent='12달 PDF 받기';say('다 만들었어요. ‘12달 PDF 받기’를 눌러 주세요.')}catch(e){say('12달을 만들지 못했어요. 다시 눌러 주세요.')}if(g===gen)btns(true)});
 $('#reset').onclick=()=>{snap();sel=-1;const l=undo;load({});undo=l;$('#sv').close();go('look');after()};
+// ---------- 작업 내보내기·불러오기 ----------
+const wsay=t=>{const e=$('#wmsg');if(e)e.textContent=t};
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+async function workFile(){await loadPh();const photos={};for(const i of phIds()){let b=await tx('readonly',t=>t.get(i));if(!b&&PH.has(i)){const m=PH.get(i),c=mk(m.naturalWidth,m.naturalHeight);c.getContext('2d').drawImage(m,0,0);b=await blobOf(c,'image/jpeg',.9)}if(b)photos[i]=await b64(b)}
+ return new Blob([JSON.stringify({app:'yeonlyeok',v:1,s,sets:rk,photos})],{type:'application/json'})}
+// 남이 준 파일일 수 있으므로 글자에서 태그가 될 문자를 바꾸고, 아는 항목만 받는다
+const clean=v=>typeof v==='string'?(/url\s*\(/i.test(v)?'':v.replace(/[<>"`]/g,c=>({'<':'‹','>':'›','"':'”','`':'’'})[c])):Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([k])=>!/^__proto__$|[<>"`]/.test(k)).map(([k,q])=>[k,clean(q)])):v;
+const sameKind=(a,b)=>Array.isArray(a)===Array.isArray(b)&&(typeof a===typeof b||typeof a!=='object'&&typeof b!=='object');
+const okKit=k=>k&&/^r\w+$/.test(k.id)&&LOOK[k.l]&&BG[k.bg]&&NPH[k.lay]&&Array.isArray(k.p)&&k.p.length===12&&k.p.every(q=>M[q]&&!M[q].my)&&typeof k.n==='string'&&typeof k.sd==='number';
+async function openWork(f){let o;try{o=JSON.parse(await f.text())}catch(e){return'이 파일은 연력 작업 파일이 아니에요. ‘작업 내보내기’로 받은 파일을 골라 주세요.'}
+ if(!o||o.app!=='yeonlyeok'||!o.s||typeof o.s!=='object')return'이 파일은 연력 작업 파일이 아니에요. ‘작업 내보내기’로 받은 파일을 골라 주세요.';
+ const D=DEF(),q=clean(o.s),n={};for(const k in q)if(k==='kit'||k==='bf'||k in D&&q[k]!==null&&sameKind(D[k],q[k]))n[k]=q[k];
+ if(n.my)n.my=Object.fromEntries(Object.entries(n.my).filter(([k])=>/^my\w+$/.test(k)));
+ const old=JSON.stringify(s),oldRk=rk,got=[];let lost=0;
+ try{load(n);const h=hits,l=slots;render(s,s.m,260,0);hits=h;slots=l;
+  for(const i of phIds()){if(PH.has(i))continue;const d=(o.photos||{})[i],m=/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(d||'');if(!m){if(!await tx('readonly',t=>t.get(i)))lost++;continue}
+   try{const b=new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt(0))],{type:'image/'+m[1]});PH.set(i,await toImg(b));got.push([i,b])}catch(e){lost++}}
+  const K=Array.isArray(o.sets)?clean(o.sets).filter(okKit):[],H=new Set(rk.map(k=>k.id));rk=[...K.filter(k=>!H.has(k.id)),...rk];for(const y of[true,false]){const x=new Set(rk.filter(k=>kitYear(k)===y).slice(24));rk=rk.filter(k=>!x.has(k))}
+  if(s.kit&&!kitOf(String(s.kit)))s.kit='';tab='kit';ky=s.mode==='year'?1:0;sel=-1;og=null;lg='';sg='';
+  draw();panel()
+ }catch(e){rk=oldRk;load(JSON.parse(old));draw();panel();return'파일이 망가져서 불러오지 못했어요. 지금 작업은 그대로 있어요.'}
+ for(const[i,b]of got)await tx('readwrite',t=>t.put(b,i));
+ undo.push(old);$('#undo').disabled=false;try{localStorage.setItem(RK,JSON.stringify(rk))}catch(e){}go('kit');after();gen++;$('#sv').close();note(lost?`불러왔어요. 사진 ${lost}장은 파일에 없어서 다시 넣어 주세요.`:'작업을 불러왔어요. 되돌리기를 누르면 이전 작업으로 돌아가요.');return''}
+if($('#wout')){$('#wout').onclick=async()=>{const b=$('#wout');b.disabled=true;wsay('작업 파일을 만드는 중이에요…');try{const r=await out(fname()+' 작업.json',await workFile());wsay(r===1?'작업 파일을 저장했어요. 이 파일을 불러오면 그대로 이어서 만들 수 있어요.':r===-1?'저장이 취소됐어요. 다시 누르면 받을 수 있어요.':'이 화면에서는 작업 파일을 받을 수 없어요. Claude 앱이나 claude.ai에서 열어 주세요.')}catch(e){wsay('작업 파일을 만들지 못했어요. 다시 눌러 주세요.')}b.disabled=false};
+ $('#win').onclick=()=>{$('#wfile').value='';$('#wfile').click()};
+ $('#wfile').onchange=async()=>{const f=$('#wfile').files[0];if(!f)return;wsay('불러오는 중이에요…');wsay(await openWork(f))};
+ $('#save').addEventListener('click',()=>wsay(''))}
 // ---------- 시작 ----------
 let rs;addEventListener('resize',()=>{clearTimeout(rs);rs=setTimeout(draw,120)});
 const T='0123456789.년월일요화수목금토 우리반의JANFEBMRPYULGSOCTVDW月';
