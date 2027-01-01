@@ -49,7 +49,15 @@ const KITS=[
  ['카페 한 장','cafe','mocha','snow','p2','l','rect'],
  ['밤하늘 한 장','night','nightp','night','p1','p','pola'],
  ['분식 한 장','bunsik','snackp','rging','p2','p','tape'],
- ['몽실이 한 장','mong','mong','milk','p2','l','round']
+ ['몽실이 한 장','mong','mong','milk','p2','l','round'],
+ ['과일 한 장','fruit','picnic','gging','p2','p','rect'],
+ ['레트로 한 장','retro','retrop','kraft','p1','l','pola'],
+ ['솜사탕 동물 한 장','zoo','cotton','snow','p3','p','round'],
+ ['흑백 필름 한 장','retro','monop','snow','p2','l','rect'],
+ ['지붕 마을 한 장','vil','vil','snow','p1','p','rect'],
+ ['봄 소풍 한 장','picnic','picnic','gging','p2','l','pola'],
+ ['졸업 한 장','grad','grad','navy','p3','l','pola'],
+ ['크리스마스 한 장','xmas','xmas','xgreen','p2','p','pola']
 ].map(([n,t,l,bg,lay,ori,fr],i)=>({n,l,bg,lay,ori,fr,p:TH[t][1],sd:i+3}));
 const NPH={y2:2,y3:3,photo:1,p1:1,p2:2,p3:3};
 const kitYear=k=>!/^p\d/.test(k.lay);
