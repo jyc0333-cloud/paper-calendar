@@ -105,7 +105,9 @@ const FR={tape:'테이프',pola:'폴라로이드',round:'둥근 네모',rect:'�
 const FO={pola:[1.11,.2],stamp:[1.14,.14],scal:[1.18,.18],film:[1.03,.21],corner:[1.14,.14],clip:[1.1,.14]},foOf=f=>FO[f]||[1.1,.1],frOf=(s,k,i)=>s.frm&&s.frm.length&&k[0]==='y'?s.frm[(i+s.seed)%s.frm.length]:s.fr;
 function cover(x,im,X,Y,w,h,f={}){const k=Math.max(Math.max(w/im.naturalWidth,h/im.naturalHeight)*(1+(f.z||0)/100),w*(1+Math.abs(f.x||0)*.007)/im.naturalWidth,h*(1+Math.abs(f.y||0)*.007)/im.naturalHeight),dw=im.naturalWidth*k,dh=im.naturalHeight*k;x.drawImage(im,X+(w-dw)*(.5-(f.x||0)/100),Y+(h-dh)*(.5-(f.y||0)/100),dw,dh)}
 // 사진 비율: 자동이면 세로 사진 3:4, 가로 사진 4:3
-const ratio=(s,key)=>{if(s.pr!=='img'&&s.pr!=='auto')return{34:3/4,43:4/3,11:1}[s.pr];const im=s.ph[key]&&PH.get(s.ph[key].i);return im&&im.naturalWidth>im.naturalHeight?4/3:3/4};
+// 사진마다 자르기: r = 11 정사각형, 34 세로, 43 가로. 없으면 원래대로
+const CROP={11:1,34:3/4,43:4/3},cropOf=(s,key)=>s.ph[key]&&CROP[s.ph[key].r]||0;
+const ratio=(s,key)=>{const cr=cropOf(s,key);if(cr)return cr;if(s.pr!=='img'&&s.pr!=='auto')return{34:3/4,43:4/3,11:1}[s.pr];const im=s.ph[key]&&PH.get(s.ph[key].i);return im&&im.naturalWidth>im.naturalHeight?4/3:3/4};
 function photo(x,s,key,X,Y,w,h,fr,i=0,free){ // (X,Y,w,h) 칸 안에 비율을 지켜 넣는다. free: 스티커용(칸 크기 그대로)
  const f=s.ph[key],im=f&&PH.get(f.i),q=free?w/h:ratio(s,key);let iw,ih;const P=fr==='pola',NF_=['stamp','scal','film','corner'].includes(fr),[ow,oh]=free&&!FO[fr]?[1,0]:foOf(fr);
  if(free){iw=w/ow;ih=h-iw*oh}else{iw=Math.min(w/ow,h/(1/q+oh));ih=iw/q}
@@ -149,7 +151,9 @@ const tintOf=(s,m)=>{const p=M[s.pick[m-1]],A=p[3].filter(q=>q[1]!==W&&q[1]!==K&
  if(o.length<2){const[h,t,l]=hsl(o[0]);const b=hsl(BG[s.bg][1]);add(b[1]>18?hex([b[0],Math.min(60,b[1]),dark(s)?74:62]):hex([(h+28)%360,t,l]));if(o.length<2)o.push(hex([h,t,l>66?l-14:l+12]))}return o.slice(0,3)};
 const tintYear=s=>{const o=[];for(let i=0;i<12;i++){const c=tintOf(s,(i*5+s.seed)%12+1)[0];if(!o.some(z=>far(z,c)<30))o.push(c)}return o};
 const cntPh=(s,p)=>{let n=0;while(s.ph[p+'-'+n])n++;return n};
-function photosAuto(x,s,keys,A){const n=keys.length,own=s.pr!=='auto'&&!s.bf,Q=keys.map(k=>{if(own)return ratio(s,k);const im=PH.get(s.ph[k].i),r=im?im.naturalWidth/im.naturalHeight:4/3;return r>1.12?4/3:r<.9?3/4:1}),C=Q.map((q,i)=>{const[ow,oh]=foOf(frOf(s,keys[i],i));return ow/(1/q+oh)});let best=null;
+// 세로 연력 위쪽 사진 줄: 사진이 좁으면(세로·정사각형) 남는 자리만큼 줄을 높여 크게 보여 준다
+const photoRow=(s,an,W,H,base)=>{if(an<2||an>3)return base;const C=[...Array(an)].reduce((a,_,i)=>{const k='y-'+i,im=s.ph[k]&&PH.get(s.ph[k].i),r=im?im.naturalWidth/im.naturalHeight:4/3,q=cropOf(s,k)||(r>1.12?4/3:r<.9?3/4:1),[ow,oh]=foOf(frOf(s,k,i));return a+ow/(1/q+oh)},0);return Math.max(base,Math.min(H*(an===2?.27:.25),W*.84/C))};
+function photosAuto(x,s,keys,A){const n=keys.length,own=s.pr!=='auto'&&!s.bf,Q=keys.map(k=>{if(cropOf(s,k))return cropOf(s,k);if(own)return ratio(s,k);const im=PH.get(s.ph[k].i),r=im?im.naturalWidth/im.naturalHeight:4/3;return r>1.12?4/3:r<.9?3/4:1}),C=Q.map((q,i)=>{const[ow,oh]=foOf(frOf(s,keys[i],i));return ow/(1/q+oh)});let best=null;
  const z3=n===3&&zigOf(s,keys[0])?(A[3]>A[2]*.9?3:1):0;for(let r=1;r<=n;r++){if(z3&&r!==z3)continue; // r줄로 나누기: 줄마다 폭 합이 고르게
   const pre=[0];C.forEach(c=>pre.push(pre[pre.length-1]+c));const D=[...Array(r+1)].map(()=>Array(n+1).fill(1e9)),B=D.map(a=>a.map(()=>0));D[0][0]=0;const avg=pre[n]/r;
   for(let a=1;a<=r;a++)for(let j=a;j<=n;j++)for(let i=a-1;i<j;i++){const v=D[a-1][i]+(pre[j]-pre[i]-avg)**2;if(v<D[a][j]){D[a][j]=v;B[a][j]=i}}
@@ -353,7 +357,7 @@ function moved(x,s,key,cx,cy,bw,bh,W,H,fn){const t=(s.tp||{})[key]||{},X=cx+(t.x
 function drawYear(x,W,H,s,size){
  s={...s,fcs:tintYear(s)};
  background(x,W,H,s);hits=[];const wd0=W>H*1.12,an=s.au?cntPh(s,'y'):0,np=an||{y2:2,y3:3,photo:1}[s.yl]||0,yp=np>0,big=!an&&s.yl==='photo',cols=an>6&&wd0?3:wd0||yp?4:3,rows=12/cols,phone=size.phone,mx=W*(phone?.03:.045),top=H*(phone?.22+(s.phy||0)/100:0)+(s.tape?W*.028:0),bot=H*(phone?.1:.02);
- const evl=s.evl&&s.events.length?Math.min(W,H)*.045:0,th=s.ts==='none'?H*.02:Math.min(W*.2,H*(cols===4?.17:.135)),pw=yp&&wd0?W*(big?.31:an>12?.46:an>6?.42:an>3?.34:an===1?.3:.27):0,ph=yp&&!wd0?H*(an?(an===1?.26:an===2?.22:an===3?.18:an<7?.3:an<13?.36:.42)*(phone?.75:1):big?(phone?.2:.27):phone?.14:(s.pr==='auto'||s.pr==='43')&&np===3?.17:.22):0,ox=big?pw:0,tx=big?W/2:(W-pw)/2,cw=(W-2*mx-pw)/cols,ch=(H-top-bot-evl-th-ph)/rows,sz=(s.dense?Math.min(cw*.985,ch*.96):Math.min(cw*.93,ch*.87))*s.osize,ls=sz*(s.lpen?.2:.28),jr=rnd(s.seed*31+5);
+ const evl=s.evl&&s.events.length?Math.min(W,H)*.045:0,th=s.ts==='none'?H*.02:Math.min(W*.2,H*(cols===4?.17:.135)),pw=yp&&wd0?W*(big?.31:an>12?.46:an>6?.42:an>3?.34:an===1?.3:.27):0,ph0=yp&&!wd0?H*(an?(an===1?.26:an===2?.22:an===3?.18:an<7?.3:an<13?.36:.42)*(phone?.75:1):big?(phone?.2:.27):phone?.14:(s.pr==='auto'||s.pr==='43')&&np===3?.17:.22):0,ph=yp&&!wd0&&!phone&&s.au?photoRow(s,an,W,H,ph0):ph0,ox=big?pw:0,tx=big?W/2:(W-pw)/2,cw=(W-2*mx-pw)/cols,ch=(H-top-bot-evl-th-ph)/rows,sz=(s.dense?Math.min(cw*.985,ch*.96):Math.min(cw*.93,ch*.87))*s.osize,ls=sz*(s.lpen?.2:.28),jr=rnd(s.seed*31+5);
  const cell=[],av=[],pr=big?(wd0?[mx,top+th+H*.02,pw-W*.015,H-top-th-bot-evl-H*.06]:[W*.1,top+th,W*.8,ph*.94]):wd0?[W-mx*.6-pw,top+H*.03,pw,H-top-bot-H*.04]:[W*.05,top+th-H*.004,W*.9,ph*.98];if(yp)av.push(pr);for(let i=0;i<12;i++){const cx=mx+ox+cw*(i%cols+.5),y0=top+th+ph+ch*(i/cols|0),X=cx-sz/2+(s.dense?(jr()-.5)*sz*.07:0),Y=y0+(ch-sz)*.62+(s.dense?(jr()-.5)*sz*.06:0);cell.push([X,Y]);av.push([X-sz*.06,Y-sz*.05,sz*1.1,sz*1.06]);hits.push([mx+ox+cw*(i%cols),y0,cw,ch,i+1])}
  const T=s.title||String(s.y);if(s.ts!=='none')av.push([tx-(W-pw)*.34,top,(W-pw)*.68,th]);deco(x,W,H,s,av);tape(x,W,s);
  if(s.ts!=='none')moved(x,s,'y',tx,top+th*(s.dense?.58:.55),(W-pw)*.9,th*.86,W,H,()=>title(x,T,tx,top+th*(s.dense?.58:.55),(W-pw)*(s.dense?.9:.84),th*(s.dense?.92:.66),s));
