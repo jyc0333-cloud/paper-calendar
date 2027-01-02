@@ -309,10 +309,10 @@ function letters(x,t,cx,cy,w,h,s,style,k0=0,fk=s.tf||s.lf){ // 한 줄 글자, �
   x.restore();X+=cw+px*ls;if(c!==' ')i++}
  x.restore();return W0}
 const ORN1=['heart','star','bow','clover','daisy'],inkC=(c,s)=>{const b=BG[s.bg][1],dk=dark(s);let q=c,i=0;while(far(q,b)<108&&i++<10){const[h,t,l]=hsl(q);q=hex([h,t,dk?Math.min(92,l+5):Math.max(26,l-5)])}return q};
-function title(x,t,cx,cy,w,h,s,k0=0){if(!t||s.ts==='none')return;const o=s.orn.filter(k=>M[k]);if(!o.length)return letters(x,t,cx,cy,w,h,s,s.ts,k0);
+function title(x,t,cx,cy,w,h,s,k0=0){if(!t||s.ts==='none')return;/* 0 = 제목 왼쪽, 1 = 오른쪽 */const o=[0,1].filter(i=>M[s.orn[i]]);if(!o.length)return letters(x,t,cx,cy,w,h,s,s.ts,k0);
  // 글자가 실제로 그려질 크기를 먼저 재고, 장식을 글자 높이에 맞춘다
- const ls=s.ts==='tile'?.34:s.ts==='cut'?(s.dense?-.015:.12):.02,side=Math.min(h*.9,w*.13)*o.length*1.2,fit=W=>{x.save();x.font=font(s.tf||s.lf,h);const a=[...t].reduce((q,c)=>q+x.measureText(c).width+h*ls,0);x.restore();return a>W?h*W/a:h},px=fit(w-side),oz=px*.9,W0=letters(x,t,cx,cy,w-side,h,s,s.ts,k0),P0=s.fcs||palOf(s),L=lpOf(s);
- o.forEach((k,i)=>{const a=(i?1:-1)*(W0/2+oz*.56);x.save();x.translate(cx+a,cy);x.rotate((i?.08:-.08)*s.tilt);const c=ORN1.includes(k)?inkC(P0[(s.fcs?i:s.seed+i*3)%P0.length],s):'',y=oz*.05;x.drawImage(motif(k,oz,s.texAll,'orig',c,L[(s.seed+i)%L.length],0),-oz*.75,-oz*.75-y,oz*1.5,oz*1.5);x.restore()});return W0+oz*2.1}
+ const ls=s.ts==='tile'?.34:s.ts==='cut'?(s.dense?-.015:.12):.02,side=Math.min(h*.9,w*.13)*o.length*1.2,fit=W=>{x.save();x.font=font(s.tf||s.lf,h);const a=[...t].reduce((q,c)=>q+x.measureText(c).width+h*ls,0);x.restore();return a>W?h*W/a:h},px=fit(w-side),oz=px*.9;if(o.length===1)cx+=(o[0]?-1:1)*oz*.53;const W0=letters(x,t,cx,cy,w-side,h,s,s.ts,k0),P0=s.fcs||palOf(s),L=lpOf(s);
+ o.forEach(i=>{const k=s.orn[i],a=(i?1:-1)*(W0/2+oz*.56);x.save();x.translate(cx+a,cy);x.rotate((i?.08:-.08)*s.tilt);const c=ORN1.includes(k)?inkC(P0[(s.fcs?i:s.seed+i*3)%P0.length],s):'',y=oz*.05;x.drawImage(motif(k,oz,s.texAll,'orig',c,L[(s.seed+i)%L.length],0),-oz*.75,-oz*.75-y,oz*1.5,oz*1.5);x.restore()});return W0+oz*1.05*o.length}
 const EN=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 const mname=(m,s)=>s.lang==='none'?'':s.lang==='full'?FULLM[m-1]:s.lang==='en'?EN[m-1]:s.lang==='hanja'?m+'月':s.lang==='num'?''+m:m+'월';
 function label(x,t,X,Y,px,s,m){ // 가운데 기준
