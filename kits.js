@@ -20,6 +20,12 @@ const TH={
  grad:['졸업·입학',['jalbum','jcap','jname','junif','jbouq','jcase','hplan','jshoe','hpack','jmedal','hpenc','jballo']],
  bread:['빵집',SETS.bread[1]],
  breadp:['빵 친구들',SETS.breadp[1]],
+ seol:['설날',SETS.seol[1]],
+ sch:['새 학기',['hbook2','hnote','hschoo','hpale','hball','hcomp','hrobo','hglob','hclock','hbagg','hlunch','hbell']],
+ spring:['봄 소풍',['qmat','hbutt','hlady','qgim','qbask','qbee','qjuice','qrain','qsand','qballn','qdand','qshoe2']],
+ sea:['여름 바다',SETS.sea[1]],
+ chu:['한가위',SETS.chu[1]],
+ hallo:['할로윈',SETS.hallo[1]],
  xmas:['크리스마스',['xflake','hsnow','xcane','xwreath','hbell','xhat','xball','xdeer','xsock','xginger','xsanta','htree']]
 };
 // 컨셉마다 1월~12월 배경
@@ -89,7 +95,13 @@ const KITS=[
  ['솜사탕 빵집','bread','cotton','snow','y2','p','round'],
  ['동네 빵집 12달','bread','bakery','cream','p2','l','rect'],
  ['빵 친구들 12달','breadp','bakery','butter','p2','p','pola'],
- ['솜사탕 빵 친구들 12달','breadp','cotton','snow','p1','l','round']
+ ['솜사탕 빵 친구들 12달','breadp','cotton','snow','p1','l','round'],
+ ['설날 가족','seol','seol','hanji','y3','p','rect'],
+ ['새 학기 첫날','sch','school','sprout','y2','p','tape'],
+ ['봄 소풍 가는 날','spring','picnic','cream','y3','p','pola'],
+ ['여름 바다','sea','sea','wave','y2','p','rect'],
+ ['한가위','chu','seol','plaid','y3','p','rect'],
+ ['할로윈 밤','hallo','hallo','hviol','y2','p','pola']
 ].map(([n,t,l,bg,lay,ori,fr],i)=>({n,t,l,bg,lay,ori,fr,p:TH[t][1],sd:i+3}));
 const NPH={y2:2,y3:3,photo:1,p1:1,p2:2,p3:3};
 const kitYear=k=>!/^p\d/.test(k.lay);
@@ -104,10 +116,18 @@ function randKit(year,avoid=[]){const R=a=>a[Math.random()*a.length|0];let t,m,b
  do{t=R(MIXT);m=R(MOOD);bg=R(m[1])}while(c++<30&&avoid.some(k=>k.bg===bg||k.t===t.join()));
  const n=t.map(k=>TH[k][0]).join('과 ').replace(/([^가-힣]|[가-힣])과 /g,(q,a)=>a+((a.charCodeAt(0)-44032)%28?'과 ':'와 '));
  return{n:KNAME[bg]+' '+n,t:t.join(),l:m[0],bg,lay:R(year?['y2','y3','y2','y3','photo']:['p1','p2','p3']),ori:R(['p','l']),fr:R(['rect','pola','tape','round']),p:seasonMix(t),sd:1+(Math.random()*9999|0)}}
-// 12장 모음: KITS 번호를 1월~12월 순서로. 같은 주제가 다시 나와도 배경·틀·배치는 달마다 다르다
-const Y12S=[['달마다 다른 연력',[7,18,4,3,17,10,6,2,9,11,40,19]],['귀여운 친구들',[15,13,1,41,15,13,1,41,15,13,41,1]],['맛있는 한 해',[12,2,42,9,10,40,2,10,9,40,12,2]],['감성 사진관',[8,11,3,0,16,6,0,6,3,11,16,8]]];
-const mk12=(L,sd=7)=>L.map((n,i)=>{const k=KITS[n],B=BGS[moodOf(k)]||BGS.bright,f=['rect','pola','tape','round'];return{id:'ry'+(i+1)+'s'+(sd+i*13),n:k.n,t:k.t,l:k.l,bg:B[i],lay:['y3','y2'][(i+sd)%2],ori:'p',fr:f[(i+sd)%4],p:k.p,sd:sd+i*13}});
-const rand12=()=>{const Y=KITS.map((k,i)=>i).filter(i=>kitYear(KITS[i])&&KITS[i].lay!=='photo'),o=[];while(o.length<12){const q=mixUp(Y).find(i=>!o.slice(-8).some(j=>KITS[j].t===KITS[i].t));o.push(q)}return mk12(o,1+(Math.random()*9000|0))};
+// 연력 12장: 장마다 그 달의 시즌에 맞는 완성 세트를 뽑는다. 12장과 표지의 주제는 모두 다르고, 그림이 많이 겹치는 세트끼리는 함께 넣지 않는다
+const ovl=(a,b)=>TH[a][1].filter(q=>TH[b][1].includes(q)).length,ANI=['zoo','mong','breadp'];
+const EZ=['zoo','mong','vil','party','retro','breadp','bread','bunsik','snack'];
+const SEA=[['seol'],['grad'],['sch'],['flower','spring'],['flower','spring'],['fruit','trip','picnic',...EZ],['sea'],['fruit','night','sea',...EZ],['chu'],['hallo'],['winter','cafe','night',...EZ],['xmas'],['year','cafe',...EZ]];
+const SBG={seol:['hanji','butter','rging'],grad:['navy','confb','butter'],sch:['grid','sprout','sky'],flower:['mint','petal','pink'],spring:['gging','cream','sprout'],sea:['sea','wave','sunny'],chu:['plaid','hanji','maple'],hallo:['hviol','hallob'],xmas:['xgreen','xpine','snowy']};
+function pick13(rnd){const Y=KITS.map((q,i)=>i).filter(i=>kitYear(KITS[i])),sh=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};let o=[];
+ for(let n=0;n<600;n++){o=[];for(let m=0;m<13;m++){const p=m&&m<12?o[m-1]:null;let hit=null;for(const t of sh(SEA[m])){if(o.some(q=>q.t===t||ovl(q.t,t)>3)||p&&(ovl(p.t,t)>1||ANI.includes(t)&&ANI.includes(p.t)))continue;const i=sh(Y.filter(i=>KITS[i].t===t))[0],bg=sh(SBG[t]||[KITS[i].bg]).find(b=>o.filter(q=>q.bg===b).length<(m<12?1:2)&&!(p&&p.bg===b));if(bg){hit={...KITS[i],bg};break}}if(!hit)break;o.push(hit)}if(o.length===13)return o}
+ return SEA.map(L=>KITS[Y.find(i=>KITS[i].t===L[0])])}
+const Y12S=['연력 모음 1','연력 모음 2','연력 모음 3','연력 모음 4'];
+const sdr=n=>{let t=n*2654435761>>>0;return()=>{t=t+0x6D2B79F5|0;let q=Math.imul(t^t>>>15,1|t);q=q+Math.imul(q^q>>>7,61|q)^q;return((q^q>>>14)>>>0)/4294967296}};
+const mk12=sd=>pick13(sdr(sd)).map((k,i)=>{return{id:'ry'+(i+1)+'s'+(sd+i),n:k.n,t:k.t,l:k.l,bg:k.bg,lay:k.lay==='photo'?'y3':k.lay,ori:'p',fr:k.fr,p:k.p,sd:k.sd}});
+const rand12=()=>mk12(1+(Math.random()*9e6|0));
 const use12=(s,K,id)=>({...fromKit(s,K[0],id),mode:'month',y12:K,ori:isY12(s)?s.ori:'p',size:isY12(s)||isWL(s)?s.size:'wlo',au:1,stk:s.stk,orn:s.orn});
 const RESET={y12:[],tp:{},mlang:'',mpen:0,mstar:0,hand:0,dense:0,tone:'orig',ostar:0,halo:1,lin:0,lpen:0,tf:'',nsize:1,lang:'num',wdY:0,lbm:0,nat:0,osize:1,orn:['strawberry','daisy']};
 // 세트 → 달력 상태. 연도·달·기념일·사진·내 오브제·제목은 그대로 둔다

@@ -224,7 +224,7 @@ const NC={white:['하양','#fffefb'],clear:['투명','rgba(255,255,255,.45)'],bl
 const NS={circle:['동그라미'],heart:['하트'],flower:['꽃'],square:['네모'],none:['숫자만'],blank:['빈칸만']};
 let dpos=[],TBX=null,CPG='y';
 // 날짜 숫자 뒤에 깔린 스티커
-const under=(s,pg,m,d)=>(s.stk||[]).find(o=>o.pg===pg&&o.at&&o.at[0]===m&&o.at[1]===d&&!o.dx&&!o.dy);
+const under=(s,pg,m,d)=>(s.stk||[]).find(o=>onPg(s,o,pg)&&o.at&&o.at[0]===m&&o.at[1]===d&&!o.dx&&!o.dy);
 function sticker(x,X,Y,r,d,s,info,ev,over){
  {const T=x.getTransform();dpos.push([over.m,d,T.a*X+T.c*Y+T.e,T.b*X+T.d*Y+T.f,r*Math.hypot(T.a,T.b)])}
  const sp=s.num;let bg=NC[s.nc][1],tcol=s.ink;
@@ -342,7 +342,7 @@ function deco(x,W,H,s,avoid){
 // 날짜에 붙인 스티커는 그 날짜 숫자와 같은 비율로 커지고 작아진다. rr = 마지막으로 맞춘 숫자 반지름(가로·세로 비율)
 const ATZ=1.04;
 function fitAt(o,W,H){const p=o.at&&dpos.find(q=>q[0]===o.at[0]&&q[1]===o.at[1]);if(!p)return o;const rr=[p[4]/W,p[4]/H],r=Math.max(...rr),q={...o,rr,fz:2};if(Array.isArray(o.rr)&&o.rr[0]>0&&o.rr[1]>0){q.z=o.z*r/Math.max(...o.rr);q.dx=o.dx*rr[0]/o.rr[0];q.dy=o.dy*rr[1]/o.rr[1]}else if(o.z/r>1.6||o.z/r<.4)q.z=r*(o.dx||o.dy?.7:ATZ);/* 예전에 크게 붙은 것은 알맞은 크기로 한 번만 줄인다. 그 뒤 직접 키운 크기는 그대로 둔다 */if(o.fz!==2&&q.z/r>1.1)q.z=r*(q.dx||q.dy?.9:ATZ);q.x=p[2]/W+q.dx;q.y=p[3]/H+q.dy;return q}
-function stickers(x,W,H,s,pg,live){for(const o0 of s.stk)if(o0.pg===pg){if(o0.at&&!o0.dx&&!o0.dy&&under(s,pg,...o0.at)===o0)continue;const o=live?fitAt(o0,W,H):o0,u=Math.min(W,H),ox=o.x,oy=o.y;x.save();x.translate(ox*W,oy*H);x.rotate(o.a||0);if(o.k==='text')letters(x,o.t,0,0,9e9,o.z*u,s,o.st,o.n||0,o.f);else if(o.k==='photo'){const im=PH.get(o.i),q=im?im.naturalHeight/im.naturalWidth:1,w=2*o.z*u,h=w*(o.fr==='circle'||o.fr==='heart'?1:o.fr==='pola'?q*.9+.18:q),S=slots.length;x.rotate(.028*s.tilt);photo(x,{...s,fcs:0,ph:{q:{i:o.i}}},'q',-w/2,-h/2,w,h,o.fr,0,1);slots.length=S}else bit(x,o.k,o.z*u,o.c,o.p,s);x.restore()}}
+function stickers(x,W,H,s,pg,live){for(const o0 of s.stk)if(onPg(s,o0,pg)){if(o0.at&&!o0.dx&&!o0.dy&&under(s,pg,...o0.at)===o0)continue;const o=live?fitAt(o0,W,H):o0,u=Math.min(W,H),ox=o.x,oy=o.y;x.save();x.translate(ox*W,oy*H);x.rotate(o.a||0);if(o.k==='text')letters(x,o.t,0,0,9e9,o.z*u,s,o.st,o.n||0,o.f);else if(o.k==='photo'){const im=PH.get(o.i),q=im?im.naturalHeight/im.naturalWidth:1,w=2*o.z*u,h=w*(o.fr==='circle'||o.fr==='heart'?1:o.fr==='pola'?q*.9+.18:q),S=slots.length;x.rotate(.028*s.tilt);photo(x,{...s,fcs:0,ph:{q:{i:o.i}}},'q',-w/2,-h/2,w,h,o.fr,0,1);slots.length=S}else bit(x,o.k,o.z*u,o.c,o.p,s);x.restore()}}
 function tape(x,W,s){if(!s.tape)return;if(PAD){const b=PAD;PAD=null;x.save();x.translate(-b[0],0);tape(x,b[4],s);x.restore();PAD=b;return}const h=W*.028,P0=palOf(s),c=hsl(P0[(s.seed+2)%P0.length]),u=h/9;x.save();x.scale(u,u);x.fillStyle=css(c);x.fillRect(0,0,W/u,9);patFill(x,['ging','strip','dot','daisy'][s.seed%4],c,u,[0,0,W/u,9]);x.restore()}
 // ---------- 한 장 그리기 ----------
 let hits=[],PAD=null;
@@ -351,7 +351,7 @@ Object.defineProperty(M,'phcard',{enumerable:false,value:['사진 카드','사�
 function phCard(x,s,m,sz,nums,wd){const u=sz/120,P0=palOf(s),none=s.num==='none',c=none?'#fff8e6':tintOf(s,m)[0]||'#fbe7ab';x.drawImage(motif('phcard',sz,texOf(s,m)==='line'?'line':'paper','orig',c,none?'plain':patOf(s,m),0,null,1),-sz*.25,-sz*.25,sz*1.5,sz*1.5);
  const f=s.ph[m+'-mo'],im=PH.get(f.i),w=86*u,h=58*u,X=17*u,Y=8*u;x.save();x.shadowColor='rgba(60,35,30,.28)';x.shadowBlur=u*2;x.shadowOffsetY=u*.8;x.fillStyle='#fffefa';x.fillRect(X-2.4*u,Y-2.4*u,w+4.8*u,h+4.8*u);x.restore();x.save();x.beginPath();x.rect(X,Y,w,h);x.clip();if(im)cover(x,im,X,Y,w,h,f);else{x.fillStyle='#e9e4da';x.fillRect(X,Y,w,h)}x.restore();if(nums)numbers(x,'phcard',sz,s.y,m,s,wd)}
 function place(x,s,m,X,Y,sz,nums,wd){const r=rnd(m*91+7),id=s.pick[m-1];if(s.ph[m+'-mo']){x.save();x.translate(X+sz/2,Y+sz/2);x.rotate((r()-.5)*.1*s.tilt);x.scale(.97,.97);x.translate(-sz/2,-sz/2);phCard(x,s,m,sz,nums,wd);x.restore();return}x.save();x.translate(X+sz/2,Y+sz/2);x.rotate((r()-.5)*.1*s.tilt);x.translate(-sz/2,-sz/2);x.drawImage(motif(id,sz,texOf(s,m),s.tone+(s.mix==='plain'&&s.dense?'!':''),colOf(s,m),patOf(s,m),s.face,s.ph[m+'-in'],s.hand),-sz*.25,-sz*.25,sz*1.5,sz*1.5);if(nums)numbers(x,id,sz,s.y,m,s,wd);else if(s.lin){const g=M[id][2],v=VT(M[id]),t=ltxt(m,s),U=sz/120;let px=Math.min(g[3]*.5,26)*U;x.font=font(s.lf,px);const w=x.measureText(t).width,mw=g[2]*v*U;if(w>mw){px*=mw/w;x.font=font(s.lf,px)}x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=px*.2;x.strokeStyle='rgba(255,255,255,.85)';const X0=(60+(g[0]+g[2]/2-60)*v)*U,Y0=(119+(g[1]+g[3]/2-119)*v)*U;x.strokeText(t,X0,Y0);x.fillStyle=s.ink;x.fillText(t,X0,Y0)}x.restore()}
-const bgOf=(s,m)=>isY12(s)?s.y12[m-1].bg:BG[(s.mbg||{})[m]]?s.mbg[m]:s.bg;
+const bgOf=(s,m)=>isY12(s)?y12k(s,m).bg:BG[(s.mbg||{})[m]]?s.mbg[m]:s.bg;
 // 제목은 정해진 자리에서 사용자가 옮긴 만큼 움직인다
 function moved(x,s,key,cx,cy,bw,bh,W,H,fn){const t=(s.tp||{})[key]||{},X=cx+(t.x||0)*(PAD?PAD[4]:W),Y=cy+(t.y||0)*(PAD?PAD[5]:H),z=1+(t.z||0);x.save();x.translate(X,Y);x.scale(z,z);x.translate(-cx,-cy);const w=fn();x.restore();TBX=[X,Y,Math.min(bw,w||bw)*z/2,bh*z/2]}
 function drawYear(x,W,H,s,size){
@@ -413,12 +413,28 @@ function dims(s){const z=SIZE[s.size];let w=z[2],h=z[3],px=!!z[4];if(s.size==='m
 const objCap=(s,m)=>{if(s.mode==='year')return 1.15;const d=dims(s),b=d.pr?inBox(d,d.w,d.h):[0,0,d.w,d.h],wide=b[2]>b[3]*1.12,an=s.au?cntPh(s,m):0;if(!an&&['op1','op2','op4','full'].includes(s.ml))return 0;if(an||['p1','p2','p3'].includes(s.ml))return wide?1:1.05;return s.ml==='grid'?1.15:s.ml==='under'?(wide?1.15:1.1):1};
 const inBox=(d,W,H)=>{const k=W/d.w,f=d.pr,w=d.w-2-2*f;return[(1+f)*k,(1+d.top)*k,w*k,(d.h-2-d.top-d.bot)*k,W,H]};
 // 연력 12장: 달마다 한 쪽, 쪽마다 1년 연력. s.y12 = 12달의 연력 디자인
-const isY12=s=>s.mode==='month'&&Array.isArray(s.y12)&&s.y12.length===12;
-function yPage(s,m){const k=s.y12[m-1],q=fromKit({...s,y12:[],mode:'year'},k,''),ph={},t=new RegExp('^'+m+'-(\\d+)$');for(const a in s.ph){const e=t.exec(a);if(e)ph['y-'+e[1]]=s.ph[a]}
- return{...q,orn:s.orn,title:s.title,size:s.size,ori:s.ori,ph,tp:{y:(s.tp||{}).m},pz:{y:(s.pz||{})[m]},stk:s.stk.filter(o=>o.pg===m).map(o=>({...o,pg:'y'})),m}}
+const isY12=s=>s.mode==='month'&&Array.isArray(s.y12)&&s.y12.length===13,y12k=(s,m)=>s.y12[m?m-1:12];
+// 날짜에 붙인 스티커(기념일)는 연력 12장의 모든 장에 나온다
+const onPg=(s,o,p)=>o.pg===p||p!=='y'&&p!==0&&!!o.at&&isY12(s);
+function yPage(s,m){const k=y12k(s,m),q=fromKit({...s,y12:[],mode:'year'},k,''),ph={},t=new RegExp('^'+m+'-(\\d+)$');for(const a in s.ph){const e=t.exec(a);if(e)ph['y-'+e[1]]=s.ph[a]}
+ return{...q,orn:s.orn,title:s.title,size:s.size,ori:s.ori,ph,tp:{y:(s.tp||{}).m},pz:{y:(s.pz||{})[m]},stk:s.stk.filter(o=>onPg(s,o,m)).map(o=>({...o,pg:'y'})),m,cov:m?null:s}}
+// 표지: 달력 없이 제목과, 12장에 넣은 사진을 모두 모은 콜라주. 사진은 그 장에서 쓰던 틀·자르기·확대 그대로
+const covPh=s=>{const o=[],seen=new Set();for(let m=1;m<=12;m++){const n=cntPh(s,m);if(!n)continue;const q=yPage(s,m),fcs=tintYear(q);for(let i=0;i<n;i++){const k='y-'+i,f=q.ph[k];if(seen.has(f.i))continue;seen.add(f.i);const im=PH.get(f.i),r=im?im.naturalWidth/im.naturalHeight:4/3,a=cropOf(q,k)||(r>1.12?4/3:r<.9?3/4:1),fr=frOf(q,k,i),[ow,oh]=foOf(fr);o.push({q:{...q,fcs,bg:y12k(s,0).bg,pr:a===1?'11':a>1?'43':'34'},k,i,fr,c:ow/(1/a+oh)})}}return o};
+function collage(x,L,A){const n=L.length,pre=[0];L.forEach(q=>pre.push(pre[pre.length-1]+q.c));let best=null;
+ for(let r=1;r<=n;r++){const D=[...Array(r+1)].map(()=>Array(n+1).fill(1e9)),B=D.map(a=>a.map(()=>0)),avg=pre[n]/r;D[0][0]=0;
+  for(let a=1;a<=r;a++)for(let j=a;j<=n;j++)for(let i=a-1;i<j;i++){const v=D[a-1][i]+(pre[j]-pre[i]-avg)**2;if(v<D[a][j]){D[a][j]=v;B[a][j]=i}}
+  const R=[];for(let a=r,j=n;a>0;a--){R.unshift([B[a][j],j]);j=B[a][j]}
+  let hs=R.map(([i,j])=>A[2]/(pre[j]-pre[i]));const cap=Math.min(...hs)*1.4;hs=hs.map(h=>Math.min(h,cap));const k=Math.min(1,A[3]/hs.reduce((a,b)=>a+b,0));hs=hs.map(h=>h*k);
+  let g=0,mi=1e9;R.forEach(([i,j],e)=>{for(let z=i;z<j;z++){const w=hs[e]*hs[e]*L[z].c;g+=w;mi=Math.min(mi,w)}});const sc=g*.6+mi*n*.4;if(!best||sc>best.sc)best={sc,R,hs}}
+ const{R,hs}=best,tot=hs.reduce((a,b)=>a+b,0),gap=Math.min((A[3]-tot)/(R.length+1),hs[0]*.16),rd=rnd(n*17+3),P=[];let Y=A[1]+(A[3]-tot-gap*(R.length-1))/2;
+ R.forEach(([i,j],e)=>{const h=hs[e],w=(pre[j]-pre[i])*h,sp=Math.min((A[2]-w)/(j-i+1),h*.16);let X=A[0]+(A[2]-w-sp*(j-i-1))/2;for(let z=i;z<j;z++){const cw=L[z].c*h;P.push([L[z],X,Y,cw,h,(rd()-.5)*.09,(rd()-.5)*h*.05,z]);X+=cw+sp}Y+=h+gap});
+ P.sort((a,b)=>(a[7]*7)%n-(b[7]*7)%n).forEach(([q,X,Y,w,h,a,dy,z])=>{x.save();x.translate(X+w/2,Y+h/2+dy);x.rotate(a);photo(x,q.q,q.k,-w/2,-h/2,w,h,q.fr,q.i+z%2);x.restore()})}
+function drawCover(x,W,H,s){s={...s,fcs:tintYear(s)};background(x,W,H,s);hits=[];const th=s.ts==='none'?H*.03:Math.min(W*.24,H*.16),cy=H*.025+th*.52,A=[W*.055,th+H*.045,W*.89,H*.925-th],L=covPh(s.cov);
+ deco(x,W,H,s,[[W*.1,0,W*.8,th+H*.03],A]);tape(x,W,s);if(s.ts!=='none')moved(x,s,'y',W/2,cy,W*.9,th*.86,W,H,()=>title(x,s.title||String(s.y),W/2,cy,W*.88,th*.8,s));
+ if(L.length)collage(x,L,A);else if(!FULL){x.save();x.fillStyle=dark(s)?'#fff8e8':'#5d544e';x.textAlign='center';x.textBaseline='middle';x.font=`${Math.min(W,H)*.042}px Jua,sans-serif`;x.fillText('12장에 사진을 넣으면',W/2,A[1]+A[3]*.42);x.fillText('여기에 모두 모여요',W/2,A[1]+A[3]*.42+Math.min(W,H)*.06);x.restore()}slots=[]}
 function render(s,m,maxW,full){
  if(isY12(s)){const c=render(yPage(s,m),m,maxW,full);hits=[];for(const q of slots)q[0]=String(q[0]).replace(/^y-/,m+'-');return c}
- slots=[];dpos=[];TBX=null;CPG=s.mode==='year'?'y':m;FULL=full;const d=dims(s);let k=full?(d.px?1:300/25.4):maxW/d.w;const cap=(isPP(s)||isWL(s))&&typeof matchMedia==='function'&&matchMedia('(pointer:fine)').matches?(isPP(s)?40e6:24e6):15.5e6;if(full&&d.w*d.h*k*k>cap)k=Math.sqrt(cap/(d.w*d.h));const c=mk(d.w*k,d.h*k),x=c.getContext('2d');const go=(w,h)=>s.mode==='year'?drawYear(x,w,h,s,d):drawMonth(x,w,h,s,m,d);
+ slots=[];dpos=[];TBX=null;CPG=s.mode==='year'?'y':m;FULL=full;const d=dims(s);let k=full?(d.px?1:300/25.4):maxW/d.w;const cap=(isPP(s)||isWL(s))&&typeof matchMedia==='function'&&matchMedia('(pointer:fine)').matches?(isPP(s)?40e6:24e6):15.5e6;if(full&&d.w*d.h*k*k>cap)k=Math.sqrt(cap/(d.w*d.h));const c=mk(d.w*k,d.h*k),x=c.getContext('2d');const go=(w,h)=>s.cov?drawCover(x,w,h,s):s.mode==='year'?drawYear(x,w,h,s,d):drawMonth(x,w,h,s,m,d);
  if(d.pr){const b=inBox(d,c.width,c.height);PAD=b;x.save();x.translate(b[0],b[1]);try{go(b[2],b[3])}finally{PAD=null}x.restore();for(const q of slots){q[1]+=b[0];q[2]+=b[1]}for(const q of hits){q[0]+=b[0];q[1]+=b[1]}if(TBX){TBX[0]+=b[0];TBX[1]+=b[1]}}else go(c.width,c.height);if(full)stickers(x,c.width,c.height,s,s.mode==='year'?'y':m,1);c.dpi=d.px?0:k*25.4;return c}
 
 // ---------- 상태 기본값 ----------
